@@ -1,0 +1,2524 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Haklılık Galerisi — Özel Koleksiyon</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Cormorant Garamond, Playfair Display, Great Vibes & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Great+Vibes&family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet">
+
+  <!-- Firebase Compat SDK (Tek dosya HTML & GitHub Pages ile sıfır kurulum) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+  <style>
+    :root {
+      --wall-top: #0b1411;
+      --wall-mid: #12201b;
+      --wall-bot: #0a120f;
+      --gold: #caa869;
+      --gold-light: #e9d3a0;
+      --gold-dark: #745a2b;
+      --ivory: #fbf7ef;
+      --matboard: #f2eadc;
+      --crimson: #8f1d24;
+      --crimson-deep: #5a0f14;
+      --ink: #221d18;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: var(--wall-top);
+      color: #ece7de;
+      font-family: 'Inter', system-ui, sans-serif;
+      min-height: 100vh;
+      overflow-x: hidden;
+      /* Zengin Venedik sıvası (Venetian plaster) derin zümrüt-antrasit müze duvarı */
+      background-image:
+        radial-gradient(ellipse 90% 40% at 50% 0%, rgba(202, 168, 105, 0.08) 0%, transparent 65%),
+        radial-gradient(circle at 18% 35%, rgba(255, 255, 255, 0.022) 0%, transparent 45%),
+        radial-gradient(circle at 82% 55%, rgba(0, 0, 0, 0.28) 0%, transparent 50%),
+        repeating-linear-gradient(
+          45deg,
+          rgba(255, 255, 255, 0.008) 0px,
+          rgba(255, 255, 255, 0.008) 1px,
+          transparent 1px,
+          transparent 6px
+        ),
+        repeating-linear-gradient(
+          -45deg,
+          rgba(0, 0, 0, 0.05) 0px,
+          rgba(0, 0, 0, 0.05) 1px,
+          transparent 1px,
+          transparent 6px
+        ),
+        linear-gradient(180deg, var(--wall-top) 0%, var(--wall-mid) 52%, var(--wall-bot) 100%);
+    }
+
+    .font-serif-display {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+
+    .font-serif-editorial {
+      font-family: 'Playfair Display', Georgia, serif;
+    }
+
+    .font-script-gold {
+      font-family: 'Great Vibes', 'Cormorant Garamond', cursive;
+    }
+
+    /* Galeri En Tepe Altın Varak Friz & Kaligrafi */
+    .gallery-royal-frieze {
+      background:
+        radial-gradient(ellipse 65% 100% at 50% 0%, rgba(202, 168, 105, 0.16) 0%, transparent 72%),
+        linear-gradient(180deg, #070d0b 0%, #0d1714 70%, #0a120f 100%);
+      border-bottom: 1px solid rgba(202, 168, 105, 0.32);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+    }
+
+    .gold-foil-motto {
+      background: linear-gradient(
+        180deg,
+        #fff5d6 0%,
+        #e9d3a0 30%,
+        #caa869 58%,
+        #f6e4b5 80%,
+        #967335 100%
+      );
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.75)) drop-shadow(0 0 14px rgba(202, 168, 105, 0.22));
+    }
+
+    /* =====================================================
+       1. ÖZEL SERGİ GİRİŞİ & KADİFE PERDELER
+       ===================================================== */
+    #entranceOverlay {
+      transition: visibility 1.2s;
+    }
+
+    #entranceOverlay.unlocked {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .velvet-curtain {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 50.5%;
+      overflow: hidden;
+      background-color: #24090d;
+      background-image:
+        repeating-linear-gradient(
+          90deg,
+          rgba(0, 0, 0, 0.55) 0px,
+          rgba(95, 20, 30, 0.25) 26px,
+          rgba(0, 0, 0, 0.45) 54px,
+          rgba(120, 26, 38, 0.2) 82px,
+          rgba(0, 0, 0, 0.6) 110px
+        ),
+        linear-gradient(180deg, #160507 0%, #340c12 45%, #190609 100%);
+      box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.85);
+      transition: transform 1.25s cubic-bezier(0.76, 0, 0.24, 1);
+      z-index: 1;
+    }
+
+    .velvet-curtain.left {
+      left: 0;
+      border-right: 3px solid rgba(202, 168, 105, 0.45);
+    }
+
+    .velvet-curtain.right {
+      right: 0;
+      border-left: 3px solid rgba(202, 168, 105, 0.45);
+    }
+
+    /* Kadife Perde Üzeri Altın İplik İşlemeli Öpüşen Tilkiler (Kalp Formu - Üst Merkez) */
+    .curtain-fox-embroidery {
+      position: absolute;
+      top: 1.5vh;
+      width: min(47vw, 310px);
+      height: min(48vh, 360px);
+      pointer-events: none;
+      opacity: 0.98;
+      filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.78)) drop-shadow(0 0 12px rgba(233, 211, 160, 0.22));
+    }
+
+    .curtain-fox-embroidery.left-fox {
+      right: -1px;
+    }
+
+    .curtain-fox-embroidery.right-fox {
+      left: -1px;
+      transform: scaleX(-1);
+    }
+
+    #entranceOverlay.unlocked .velvet-curtain.left {
+      transform: translateX(-102%);
+    }
+
+    #entranceOverlay.unlocked .velvet-curtain.right {
+      transform: translateX(102%);
+    }
+
+    #entranceCard {
+      position: relative;
+      z-index: 10;
+      transition: opacity 0.55s ease, transform 0.65s ease;
+    }
+
+    #entranceOverlay.unlocked #entranceCard {
+      opacity: 0;
+      transform: translateY(20px) scale(0.95);
+    }
+
+    .shake {
+      animation: cardShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    @keyframes cardShake {
+      10%, 90% { transform: translateX(-3px); }
+      20%, 80% { transform: translateX(5px); }
+      30%, 50%, 70% { transform: translateX(-7px); }
+      40%, 60% { transform: translateX(7px); }
+    }
+
+    /* =====================================================
+       2. MÜZE ATMOSFERİ: TOZ ZERRECİKLERİ, RAYLAR & SPOTLAR
+       ===================================================== */
+    #dustLayer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      overflow: hidden;
+    }
+
+    .dust-mote {
+      position: absolute;
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(246, 229, 185, 0.65) 0%, rgba(202, 168, 105, 0) 70%);
+      animation: floatDust linear infinite;
+      opacity: 0;
+    }
+
+    @keyframes floatDust {
+      0% { transform: translate(0, 0); opacity: 0; }
+      20% { opacity: 0.55; }
+      80% { opacity: 0.4; }
+      100% { transform: translate(22px, -55px); opacity: 0; }
+    }
+
+    .ceiling-track-bar {
+      height: 10px;
+      background: linear-gradient(180deg, #1b1a18 0%, #3a352c 45%, #11100e 100%);
+      border-top: 1px solid rgba(202, 168, 105, 0.25);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.85);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+    }
+
+    .wall-molding-top {
+      height: 6px;
+      background: linear-gradient(180deg, rgba(202, 168, 105, 0.22), rgba(0, 0, 0, 0.4));
+    }
+
+    .gallery-rail {
+      height: 5px;
+      background: linear-gradient(180deg, #e9d3a0 0%, #a58445 55%, #5c461e 100%);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+      opacity: 0.85;
+    }
+
+    /* =====================================================
+       3. SERGİ DUVARI ESER SLOTU, SPOT IŞIĞI & ÇERÇEVE
+       ===================================================== */
+    .artwork-slot {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding-top: 2.2rem;
+    }
+
+    .spot-fixture {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: -8px;
+      z-index: 4;
+    }
+
+    .spot-stem {
+      width: 4px;
+      height: 16px;
+      background: linear-gradient(90deg, #3c3428, #a98b51, #2b251c);
+    }
+
+    .spot-head {
+      position: relative;
+      width: 34px;
+      height: 18px;
+      border-radius: 6px 6px 12px 12px;
+      background: linear-gradient(180deg, #2d2923 0%, #151310 100%);
+      border: 1px solid rgba(202, 168, 105, 0.45);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.7);
+    }
+
+    .spot-bulb-glow {
+      position: absolute;
+      bottom: -3px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 22px;
+      height: 6px;
+      border-radius: 9999px;
+      background: #fff2cc;
+      box-shadow: 0 0 14px 4px rgba(255, 232, 168, 0.75);
+    }
+
+    .volumetric-beam {
+      position: absolute;
+      top: 3.6rem;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 118%;
+      height: 290px;
+      background: radial-gradient(ellipse 58% 68% at 50% 0%, rgba(255, 236, 184, 0.16) 0%, rgba(202, 168, 105, 0.05) 45%, transparent 78%);
+      clip-path: polygon(36% 0%, 64% 0%, 100% 100%, 0% 100%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .artwork-slot.is-unread .volumetric-beam {
+      background: radial-gradient(ellipse 62% 72% at 50% 0%, rgba(255, 236, 184, 0.24) 0%, rgba(202, 168, 105, 0.08) 48%, transparent 80%);
+    }
+
+    .hanging-wires {
+      position: relative;
+      width: 68%;
+      height: 36px;
+      z-index: 2;
+    }
+
+    .hanging-wires::before,
+    .hanging-wires::after {
+      content: "";
+      position: absolute;
+      top: -6px;
+      bottom: -4px;
+      width: 1.5px;
+      background: linear-gradient(180deg, rgba(233, 211, 160, 0.65), rgba(233, 211, 160, 0.25));
+    }
+
+    .hanging-wires::before { left: 16%; }
+    .hanging-wires::after { right: 16%; }
+
+    .museum-frame {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      cursor: pointer;
+      padding: 13px;
+      border-radius: 6px;
+      background: linear-gradient(135deg, #d7b778 0%, #876933 28%, #523d18 52%, #b5924f 78%, #6d5324 100%);
+      box-shadow:
+        0 26px 46px -8px rgba(0, 0, 0, 0.82),
+        0 8px 18px rgba(0, 0, 0, 0.55),
+        inset 0 1px 1px rgba(255, 245, 218, 0.55),
+        inset 0 -2px 4px rgba(32, 22, 8, 0.85);
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+    }
+
+    .museum-frame:hover {
+      transform: translateY(-6px) scale(1.012);
+      box-shadow:
+        0 34px 56px -8px rgba(0, 0, 0, 0.9),
+        0 0 28px rgba(202, 168, 105, 0.2),
+        inset 0 1px 2px rgba(255, 245, 218, 0.68);
+    }
+
+    .unread-ribbon {
+      position: absolute;
+      top: -10px;
+      right: 16px;
+      z-index: 12;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, #a62029 0%, #6d1017 100%);
+      border: 1px solid #e9d3a0;
+      color: #fbf4e4;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55);
+    }
+
+    .rejected-ribbon {
+      position: absolute;
+      top: -10px;
+      right: 16px;
+      z-index: 12;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, #2b1a1c 0%, #160c0d 100%);
+      border: 1px solid #b84a52;
+      color: #f3c4c7;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.65);
+    }
+
+    .pulse-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background: #f5d896;
+      box-shadow: 0 0 0 0 rgba(245, 216, 150, 0.75);
+      animation: goldPulse 1.8s infinite;
+    }
+
+    @keyframes goldPulse {
+      0% { box-shadow: 0 0 0 0 rgba(245, 216, 150, 0.75); }
+      70% { box-shadow: 0 0 0 7px rgba(245, 216, 150, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(245, 216, 150, 0); }
+    }
+
+    .frame-matboard {
+      background-color: var(--matboard);
+      padding: 16px;
+      border-radius: 2px;
+      box-shadow:
+        inset 0 2px 8px rgba(0, 0, 0, 0.32),
+        inset 0 0 0 1px rgba(116, 90, 43, 0.25);
+    }
+
+    .artwork-canvas {
+      position: relative;
+      background: linear-gradient(180deg, #fcf9f2 0%, #f6efe2 100%);
+      padding: 18px 16px 14px;
+      min-height: 295px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid rgba(202, 168, 105, 0.45);
+      box-shadow: inset 0 0 24px rgba(139, 107, 52, 0.08);
+    }
+
+    /* Pirinç Müze Künyesi */
+    .brass-plaque {
+      position: relative;
+      z-index: 3;
+      width: 88%;
+      margin-top: 1.15rem;
+      padding: 0.85rem 1.05rem;
+      border-radius: 5px;
+      background: linear-gradient(145deg, #2b2419 0%, #17130d 55%, #241d14 100%);
+      border: 1px solid rgba(202, 168, 105, 0.5);
+      box-shadow:
+        0 10px 22px rgba(0, 0, 0, 0.65),
+        inset 0 1px 0 rgba(233, 211, 160, 0.25);
+    }
+
+    .plaque-screw {
+      position: absolute;
+      width: 5px;
+      height: 5px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 35%, #f5dfb0, #6d5324);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    }
+
+    /* =====================================================
+       4. MÜZE ZEMİNİ: KADİFE BARİYER HALATLARI & MEŞE PARKE
+       ===================================================== */
+    .museum-floor-zone {
+      position: relative;
+      margin-top: auto;
+    }
+
+    .velvet-rope-barrier {
+      position: relative;
+      width: 100%;
+      height: 76px;
+      margin-bottom: -14px;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .baseboard-trim {
+      height: 16px;
+      background: linear-gradient(180deg, #2a2117 0%, #140f0a 60%, #0a0705 100%);
+      border-top: 2px solid rgba(202, 168, 105, 0.28);
+      box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.65);
+    }
+
+    .oak-parquet-floor {
+      min-height: 92px;
+      background-color: #1c130c;
+      background-image:
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 224, 178, 0.03) 0px,
+          rgba(255, 224, 178, 0.03) 2px,
+          transparent 2px,
+          transparent 48px
+        ),
+        linear-gradient(180deg, #120c07 0%, #26190f 45%, #19100a 100%);
+      box-shadow: inset 0 12px 26px rgba(0, 0, 0, 0.78);
+    }
+
+    /* =====================================================
+       5. ARŞİV OKUMA FOLYOSU & FİZİKSEL DAMGA ANİMASYONU
+       ===================================================== */
+    .archival-folio {
+      background-color: var(--ivory);
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(202, 168, 105, 0.11), transparent 60%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(240, 231, 214, 0.3));
+      color: var(--ink);
+      box-shadow:
+        0 35px 80px rgba(0, 0, 0, 0.85),
+        0 0 0 1px rgba(202, 168, 105, 0.55),
+        inset 0 0 0 9px #fbf7ef,
+        inset 0 0 0 10px rgba(202, 168, 105, 0.35);
+    }
+
+    .essay-dropcap::first-letter {
+      float: left;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 3.4rem;
+      line-height: 0.82;
+      padding-right: 0.55rem;
+      padding-top: 0.2rem;
+      color: var(--crimson);
+      font-weight: 700;
+    }
+
+    /* Fiziksel Ahşap & Pirinç Damga Aleti */
+    #physicalStampTool {
+      position: absolute;
+      right: 1.5rem;
+      top: 1.2rem;
+      width: 124px;
+      height: 142px;
+      z-index: 30;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(-165px) rotate(-14deg) scale(1.14);
+    }
+
+    @media (min-width: 640px) {
+      #physicalStampTool {
+        right: 2.4rem;
+        top: 0.8rem;
+        width: 142px;
+        height: 162px;
+      }
+    }
+
+    #physicalStampTool.stamp-tool-active {
+      animation: physicalStampPress 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes physicalStampPress {
+      0% {
+        opacity: 0;
+        transform: translateY(-165px) rotate(-14deg) scale(1.14);
+      }
+      14% {
+        opacity: 1;
+        transform: translateY(-75px) rotate(-9deg) scale(1.06);
+      }
+      36% {
+        opacity: 1;
+        transform: translateY(18px) rotate(-6deg) scale(0.95);
+      }
+      48% {
+        opacity: 1;
+        transform: translateY(22px) rotate(-6deg) scale(0.93);
+      }
+      66% {
+        opacity: 1;
+        transform: translateY(12px) rotate(-8deg) scale(0.98);
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-145px) rotate(-16deg) scale(1.1);
+      }
+    }
+
+    .folio-impact {
+      animation: folioImpactShake 0.32s ease-out;
+    }
+
+    @keyframes folioImpactShake {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(2px, 3px) scale(0.996); }
+      55% { transform: translate(-2px, -1px) scale(1.002); }
+      80% { transform: translate(1px, 1px); }
+    }
+
+    #modalStamp.stamp-resting {
+      opacity: 0.9;
+      transform: rotate(-10deg);
+    }
+
+    #modalStamp.stamp-ink-reveal {
+      animation: stampInkReveal 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    #modalRejectStamp.stamp-resting {
+      opacity: 0.92;
+      transform: rotate(-8deg);
+    }
+
+    #modalRejectStamp.stamp-ink-reveal {
+      animation: stampRejectReveal 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes stampRejectReveal {
+      0% {
+        opacity: 0;
+        transform: rotate(-8deg) scale(1.16);
+      }
+      100% {
+        opacity: 0.94;
+        transform: rotate(-8deg) scale(1);
+      }
+    }
+
+    @keyframes stampInkReveal {
+      0% {
+        opacity: 0;
+        transform: rotate(-10deg) scale(1.12);
+      }
+      100% {
+        opacity: 0.92;
+        transform: rotate(-10deg) scale(1);
+      }
+    }
+
+    .ink-splatter-particle {
+      position: absolute;
+      border-radius: 9999px;
+      background: #8f1d24;
+      pointer-events: none;
+      z-index: 25;
+      animation: inkBurst 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* =====================================================
+       6. PİŞMAN KİRPİ & SARILAN / KÜSKÜN DİŞİ TİLKİ ANİMASYONLARI
+       ===================================================== */
+    @keyframes foxSlideInHug {
+      0% {
+        opacity: 0;
+        transform: translateX(46px);
+      }
+      72% {
+        opacity: 1;
+        transform: translateX(-3px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .fox-arrive-anim {
+      animation: foxSlideInHug 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes foxTurnAwayAnim {
+      0% {
+        opacity: 0;
+        transform: translateX(38px) scaleX(0.82);
+      }
+      55% {
+        opacity: 1;
+        transform: translateX(-4px) scaleX(1.03);
+      }
+      100% {
+        opacity: 1;
+        transform: translateX(0) scaleX(1);
+      }
+    }
+
+    .fox-turn-away-anim {
+      transform-origin: center bottom;
+      animation: foxTurnAwayAnim 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes tailTwitch {
+      0%, 100% { transform: rotate(0deg); }
+      35% { transform: rotate(4deg); }
+      70% { transform: rotate(-2.5deg); }
+    }
+
+    .tail-twitch-anim {
+      transform-origin: 68px 118px;
+      animation: tailTwitch 3.2s ease-in-out infinite;
+    }
+
+    @keyframes huffFloat {
+      0%, 100% { opacity: 0.55; transform: translateY(0) scale(0.95); }
+      50% { opacity: 0.95; transform: translateY(-4px) scale(1.04); }
+    }
+
+    .huff-anim {
+      animation: huffFloat 2.4s ease-in-out infinite;
+    }
+
+    @keyframes floatingHeartRise {
+      0% { opacity: 0; transform: translateY(8px) scale(0.6); }
+      25% { opacity: 0.95; transform: translateY(-2px) scale(1); }
+      80% { opacity: 0.85; transform: translateY(-16px) scale(1.05); }
+      100% { opacity: 0; transform: translateY(-24px) scale(0.85); }
+    }
+
+    .heart-float-1 { animation: floatingHeartRise 2.8s ease-in-out infinite; }
+    .heart-float-2 { animation: floatingHeartRise 3.2s ease-in-out 0.8s infinite; }
+    .heart-float-3 { animation: floatingHeartRise 2.6s ease-in-out 1.5s infinite; }
+
+    @keyframes tearDropBob {
+      0%, 100% { transform: translateY(0); opacity: 0.85; }
+      50% { transform: translateY(3px); opacity: 1; }
+    }
+
+    .tear-drop-anim {
+      animation: tearDropBob 2.2s ease-in-out infinite;
+    }
+
+    @keyframes inkBurst {
+      0% { opacity: 0.95; transform: translate(0, 0) scale(1); }
+      100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(0.2); }
+    }
+
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #0a120f; }
+    ::-webkit-scrollbar-thumb { background: rgba(202, 168, 105, 0.35); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(202, 168, 105, 0.58); }
+  </style>
+</head>
+<body class="antialiased selection:bg-[#caa869]/30 selection:text-[#fbf7ef]">
+
+  <!-- Havada Süzülen Müze Toz Zerrecikleri -->
+  <div id="dustLayer" aria-hidden="true"></div>
+
+  <!-- =========================================================
+       1. ÖZEL SERGİ GİRİŞİ (KADİFE PERDELER & BALMUMU MÜHÜR)
+       ========================================================= -->
+  <div id="entranceOverlay" class="fixed inset-0 z-50 flex items-end justify-center overflow-hidden px-4 pb-5 pt-4 sm:px-6 sm:pb-8">
+    <!-- İki Yana Açılan Bordo Kadife Sergi Perdeleri & Altın İşlemeli Tilkiler -->
+    <div class="velvet-curtain left" aria-hidden="true">
+      <svg viewBox="0 0 300 360" class="curtain-fox-embroidery left-fox" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="goldThreadL" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#9e7834" />
+            <stop offset="28%" stop-color="#fae4ad" />
+            <stop offset="55%" stop-color="#d4b16e" />
+            <stop offset="80%" stop-color="#fff4d1" />
+            <stop offset="100%" stop-color="#8b6627" />
+          </linearGradient>
+          <linearGradient id="goldFillSoftL" x1="15%" y1="10%" x2="85%" y2="90%">
+            <stop offset="0%" stop-color="#f3dca2" stop-opacity="0.28" />
+            <stop offset="50%" stop-color="#caa869" stop-opacity="0.14" />
+            <stop offset="100%" stop-color="#745a2b" stop-opacity="0.22" />
+          </linearGradient>
+        </defs>
+
+        <path d="M 299 88
+                 C 286 76, 270 68, 250 62
+                 L 224 22
+                 L 215 60
+                 C 172 40, 114 48, 74 88
+                 C 30 132, 30 202, 74 260
+                 C 118 318, 204 338, 299 352
+                 C 246 314, 196 286, 166 244
+                 C 138 204, 140 156, 172 122
+                 C 198 96, 236 108, 268 102
+                 C 281 100, 292 96, 299 91 Z"
+              fill="url(#goldFillSoftL)" stroke="url(#goldThreadL)" stroke-width="3" stroke-linejoin="round" />
+
+        <path d="M 210 66
+                 C 170 48, 120 56, 82 94
+                 C 42 134, 42 200, 84 254
+                 C 124 306, 206 328, 294 342"
+              stroke="url(#goldThreadL)" stroke-width="1.4" stroke-dasharray="4 3.5" opacity="0.9" />
+
+        <path d="M 250 62 L 245 34 L 267 59" stroke="url(#goldThreadL)" stroke-width="2" stroke-linejoin="round" />
+        <path d="M 226 36 L 223 57 L 239 56 Z" fill="url(#goldThreadL)" fill-opacity="0.28" stroke="url(#goldThreadL)" stroke-width="1.1" />
+        <circle cx="297" cy="90" r="3.8" fill="url(#goldThreadL)" />
+        <path d="M 253 80 Q 265 88 277 81" stroke="url(#goldThreadL)" stroke-width="2.1" stroke-linecap="round" />
+        <path d="M 259 84 L 256 88 M 267 85 L 267 89 M 274 83 L 277 86" stroke="url(#goldThreadL)" stroke-width="1.1" stroke-linecap="round" opacity="0.88" />
+        <path d="M 228 86 C 218 95, 226 105, 242 105 C 234 112, 246 116, 260 109" stroke="url(#goldThreadL)" stroke-width="1.6" stroke-linecap="round" />
+        <path d="M 196 86 C 156 82, 118 106, 108 142 C 98 172, 116 200, 144 204 C 166 208, 178 190, 166 176 C 156 164, 138 172, 146 184"
+              stroke="url(#goldThreadL)" stroke-width="1.5" stroke-linecap="round" opacity="0.9" />
+        <path d="M 76 214 C 92 262, 142 302, 218 326" stroke="url(#goldThreadL)" stroke-width="1.6" stroke-linecap="round" opacity="0.9" />
+        <path d="M 220 322 C 240 334, 258 342, 298 350 C 266 340, 242 336, 224 334 Z"
+              fill="url(#goldThreadL)" fill-opacity="0.38" stroke="url(#goldThreadL)" stroke-width="1.3" />
+        <path d="M 299 66 C 291 54, 277 56, 279 67 C 281 76, 293 80, 299 84" stroke="url(#goldThreadL)" stroke-width="1.5" fill="url(#goldThreadL)" fill-opacity="0.32" />
+        <circle cx="268" cy="42" r="1.8" fill="#fae4ad" opacity="0.85" />
+        <circle cx="198" cy="36" r="1.5" fill="#fae4ad" opacity="0.7" />
+        <circle cx="88" cy="296" r="2" fill="#fae4ad" opacity="0.75" />
+      </svg>
+    </div>
+
+    <div class="velvet-curtain right" aria-hidden="true">
+      <svg viewBox="0 0 300 360" class="curtain-fox-embroidery right-fox" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="goldThreadR" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#9e7834" />
+            <stop offset="28%" stop-color="#fae4ad" />
+            <stop offset="55%" stop-color="#d4b16e" />
+            <stop offset="80%" stop-color="#fff4d1" />
+            <stop offset="100%" stop-color="#8b6627" />
+          </linearGradient>
+          <linearGradient id="goldFillSoftR" x1="15%" y1="10%" x2="85%" y2="90%">
+            <stop offset="0%" stop-color="#f3dca2" stop-opacity="0.28" />
+            <stop offset="50%" stop-color="#caa869" stop-opacity="0.14" />
+            <stop offset="100%" stop-color="#745a2b" stop-opacity="0.22" />
+          </linearGradient>
+        </defs>
+
+        <path d="M 299 88
+                 C 286 76, 270 68, 250 62
+                 L 224 22
+                 L 215 60
+                 C 172 40, 114 48, 74 88
+                 C 30 132, 30 202, 74 260
+                 C 118 318, 204 338, 299 352
+                 C 246 314, 196 286, 166 244
+                 C 138 204, 140 156, 172 122
+                 C 198 96, 236 108, 268 102
+                 C 281 100, 292 96, 299 91 Z"
+              fill="url(#goldFillSoftR)" stroke="url(#goldThreadR)" stroke-width="3" stroke-linejoin="round" />
+
+        <path d="M 210 66
+                 C 170 48, 120 56, 82 94
+                 C 42 134, 42 200, 84 254
+                 C 124 306, 206 328, 294 342"
+              stroke="url(#goldThreadR)" stroke-width="1.4" stroke-dasharray="4 3.5" opacity="0.9" />
+
+        <path d="M 250 62 L 245 34 L 267 59" stroke="url(#goldThreadR)" stroke-width="2" stroke-linejoin="round" />
+        <path d="M 226 36 L 223 57 L 239 56 Z" fill="url(#goldThreadR)" fill-opacity="0.28" stroke="url(#goldThreadR)" stroke-width="1.1" />
+        <circle cx="297" cy="90" r="3.8" fill="url(#goldThreadR)" />
+        <path d="M 253 80 Q 265 88 277 81" stroke="url(#goldThreadR)" stroke-width="2.1" stroke-linecap="round" />
+        <path d="M 259 84 L 256 88 M 267 85 L 267 89 M 274 83 L 277 86" stroke="url(#goldThreadR)" stroke-width="1.1" stroke-linecap="round" opacity="0.88" />
+        <path d="M 228 86 C 218 95, 226 105, 242 105 C 234 112, 246 116, 260 109" stroke="url(#goldThreadR)" stroke-width="1.6" stroke-linecap="round" />
+        <path d="M 196 86 C 156 82, 118 106, 108 142 C 98 172, 116 200, 144 204 C 166 208, 178 190, 166 176 C 156 164, 138 172, 146 184"
+              stroke="url(#goldThreadR)" stroke-width="1.5" stroke-linecap="round" opacity="0.9" />
+        <path d="M 76 214 C 92 262, 142 302, 218 326" stroke="url(#goldThreadR)" stroke-width="1.6" stroke-linecap="round" opacity="0.9" />
+        <path d="M 220 322 C 240 334, 258 342, 298 350 C 266 340, 242 336, 224 334 Z"
+              fill="url(#goldThreadR)" fill-opacity="0.38" stroke="url(#goldThreadR)" stroke-width="1.3" />
+        <path d="M 299 66 C 291 54, 277 56, 279 67 C 281 76, 293 80, 299 84" stroke="url(#goldThreadR)" stroke-width="1.5" fill="url(#goldThreadR)" fill-opacity="0.32" />
+        <circle cx="268" cy="42" r="1.8" fill="#fae4ad" opacity="0.85" />
+        <circle cx="198" cy="36" r="1.5" fill="#fae4ad" opacity="0.7" />
+        <circle cx="88" cy="296" r="2" fill="#fae4ad" opacity="0.75" />
+      </svg>
+    </div>
+
+    <!-- Altın Varaklı Kompakt Davetiye Kartı -->
+    <div id="entranceCard" class="w-full max-w-sm rounded-xl border border-[#caa869]/55 bg-[#0f1714]/92 px-6 py-5 sm:px-8 sm:py-6 text-center shadow-[0_24px_70px_rgba(0,0,0,0.9)] backdrop-blur-sm">
+      <div class="pointer-events-none absolute inset-2 rounded-lg border border-[#caa869]/25"></div>
+
+      <div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center">
+        <svg viewBox="0 0 110 110" class="h-14 w-14 drop-shadow-[0_6px_14px_rgba(143,29,36,0.65)]" aria-hidden="true">
+          <defs>
+            <radialGradient id="waxSealGrad" cx="35%" cy="30%" r="70%">
+              <stop offset="0%" stop-color="#c42d36" />
+              <stop offset="60%" stop-color="#8f1d24" />
+              <stop offset="100%" stop-color="#520c10" />
+            </radialGradient>
+          </defs>
+          <path d="M55 6 C63 6, 69 10, 76 11 C84 12, 91 18, 95 25 C99 32, 99 40, 102 47 C105 55, 102 63, 99 71 C96 78, 93 87, 86 92 C79 97, 70 98, 63 101 C55 104, 47 103, 39 100 C32 97, 23 96, 18 89 C12 81, 11 73, 8 65 C5 57, 6 49, 9 41 C12 34, 14 25, 21 19 C28 14, 36 12, 43 9 C48 7, 51 6, 55 6 Z" fill="url(#waxSealGrad)" />
+          <circle cx="55" cy="55" r="37" fill="none" stroke="#e9d3a0" stroke-width="1.3" stroke-opacity="0.7" />
+          <text x="55" y="52" text-anchor="middle" fill="#f6e5c3" font-family="Cormorant Garamond, serif" font-size="16" font-weight="600" letter-spacing="2">ÖZEL</text>
+          <text x="55" y="68" text-anchor="middle" fill="#f6e5c3" font-family="Cormorant Garamond, serif" font-size="12" letter-spacing="2">SERGİ</text>
+        </svg>
+      </div>
+
+      <p class="text-[9.5px] uppercase tracking-[0.32em] text-[#caa869]">Özel Koleksiyon · Sadece İkimiz</p>
+      <h1 class="font-serif-display mt-1 text-2xl sm:text-3xl font-semibold tracking-wide text-[#fbf7ef]">
+        Haklılık Galerisi
+      </h1>
+
+      <form id="passwordForm" class="mt-4 space-y-3">
+        <div>
+          <label for="passwordInput" class="sr-only">Sergi Şifresi</label>
+          <input
+            id="passwordInput"
+            type="password"
+            autocomplete="off"
+            placeholder="Sergi şifresini girin..."
+            class="w-full rounded-lg border border-[#caa869]/40 bg-[#090f0d] px-4 py-2.5 text-center text-sm tracking-widest text-[#fbf7ef] placeholder-[#716c63] outline-none transition focus:border-[#caa869] focus:ring-1 focus:ring-[#caa869]/45"
+          />
+        </div>
+        <p id="passwordError" class="hidden text-xs tracking-wide text-[#e27173]">
+          Şifre doğrulanamadı. Özel cümleyi tekrar deneyin.
+        </p>
+        <button
+          type="submit"
+          class="w-full rounded-lg border border-[#caa869]/70 bg-gradient-to-b from-[#caa869]/25 to-[#caa869]/10 px-5 py-2.5 text-xs font-medium uppercase tracking-[0.26em] text-[#f5e7c8] transition hover:border-[#e9d3a0] hover:bg-[#caa869]/30 active:scale-[0.99]"
+        >
+          Perdeleri Aç &amp; Gir
+        </button>
+      </form>
+
+      <p class="mt-3.5 text-[10.5px] tracking-[0.26em] text-[#caa869]/90 uppercase">
+        Hatalarımın Daimi Sergisi
+      </p>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       2. ANA SERGİ SALONU
+       ========================================================= -->
+  <div id="galleryApp" class="relative z-10 flex min-h-screen flex-col opacity-0 transition-opacity duration-1000">
+    <!-- Galerinin En Tepesi: Altın İşlemeli Motto Frizi -->
+    <div class="gallery-royal-frieze relative overflow-hidden px-4 py-4 sm:py-5">
+      <div class="pointer-events-none absolute inset-x-0 top-1 h-px bg-gradient-to-r from-transparent via-[#caa869]/40 to-transparent"></div>
+      <div class="mx-auto flex max-w-5xl items-center justify-center gap-3 sm:gap-6">
+        <svg viewBox="0 0 180 48" class="hidden h-9 w-28 sm:block md:w-40 shrink-0 opacity-90 drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)]" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="friezeGoldL" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#745a2b" stop-opacity="0.2" />
+              <stop offset="45%" stop-color="#caa869" />
+              <stop offset="80%" stop-color="#f5e1ae" />
+              <stop offset="100%" stop-color="#caa869" />
+            </linearGradient>
+          </defs>
+          <path d="M 6 24 C 36 24, 58 24, 96 24 C 118 24, 134 10, 152 12 C 164 13, 170 20, 164 26 C 159 31, 150 28, 152 22" stroke="url(#friezeGoldL)" stroke-width="1.6" stroke-linecap="round" />
+          <path d="M 78 24 C 102 24, 122 38, 146 36 C 158 35, 165 30, 162 24" stroke="url(#friezeGoldL)" stroke-width="1.2" stroke-linecap="round" opacity="0.85" />
+          <path d="M 46 24 C 60 15, 76 14, 88 20 M 46 24 C 60 33, 76 34, 88 28" stroke="url(#friezeGoldL)" stroke-width="1.1" stroke-linecap="round" opacity="0.8" />
+          <path d="M 118 24 L 126 19 L 134 24 L 126 29 Z" fill="#e9d3a0" fill-opacity="0.55" stroke="url(#friezeGoldL)" stroke-width="1" />
+          <circle cx="174" cy="24" r="2.2" fill="#f5e1ae" />
+          <circle cx="96" cy="14" r="1.4" fill="#e9d3a0" opacity="0.75" />
+          <circle cx="96" cy="34" r="1.4" fill="#e9d3a0" opacity="0.75" />
+        </svg>
+
+        <div class="text-center">
+          <div class="flex items-center justify-center gap-2 mb-0.5">
+            <span class="h-px w-8 bg-gradient-to-r from-transparent to-[#caa869]/70"></span>
+            <svg viewBox="0 0 24 14" class="h-3 w-5 text-[#e9d3a0]" fill="currentColor" aria-hidden="true">
+              <path d="M12 1 L15 6 L22 4 L18 12 L6 12 L2 4 L9 6 Z" opacity="0.85" />
+            </svg>
+            <span class="h-px w-8 bg-gradient-to-l from-transparent to-[#caa869]/70"></span>
+          </div>
+          <p class="font-script-gold gold-foil-motto px-2 text-3xl sm:text-4xl md:text-5xl leading-tight tracking-wide">
+            Listen Wife Perfect Life
+          </p>
+        </div>
+
+        <svg viewBox="0 0 180 48" class="hidden h-9 w-28 sm:block md:w-40 shrink-0 -scale-x-100 opacity-90 drop-shadow-[0_2px_6px_rgba(0,0,0,0.6)]" fill="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="friezeGoldR" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#745a2b" stop-opacity="0.2" />
+              <stop offset="45%" stop-color="#caa869" />
+              <stop offset="80%" stop-color="#f5e1ae" />
+              <stop offset="100%" stop-color="#caa869" />
+            </linearGradient>
+          </defs>
+          <path d="M 6 24 C 36 24, 58 24, 96 24 C 118 24, 134 10, 152 12 C 164 13, 170 20, 164 26 C 159 31, 150 28, 152 22" stroke="url(#friezeGoldR)" stroke-width="1.6" stroke-linecap="round" />
+          <path d="M 78 24 C 102 24, 122 38, 146 36 C 158 35, 165 30, 162 24" stroke="url(#friezeGoldR)" stroke-width="1.2" stroke-linecap="round" opacity="0.85" />
+          <path d="M 46 24 C 60 15, 76 14, 88 20 M 46 24 C 60 33, 76 34, 88 28" stroke="url(#friezeGoldR)" stroke-width="1.1" stroke-linecap="round" opacity="0.8" />
+          <path d="M 118 24 L 126 19 L 134 24 L 126 29 Z" fill="#e9d3a0" fill-opacity="0.55" stroke="url(#friezeGoldR)" stroke-width="1" />
+          <circle cx="174" cy="24" r="2.2" fill="#f5e1ae" />
+          <circle cx="96" cy="14" r="1.4" fill="#e9d3a0" opacity="0.75" />
+          <circle cx="96" cy="34" r="1.4" fill="#e9d3a0" opacity="0.75" />
+        </svg>
+      </div>
+    </div>
+
+    <!-- Üst Müze Barı -->
+    <header class="sticky top-0 z-30 border-b border-[#caa869]/22 bg-[#0b1310]/90 backdrop-blur-md">
+      <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <p class="text-[10px] uppercase tracking-[0.34em] text-[#caa869]">Özel Koleksiyon · Salon I</p>
+            <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 rounded-full border border-[#caa869]/30 bg-[#0f1c17] px-2.5 py-0.5 text-[9.5px] tracking-wider text-[#b7afa2]">
+              <span id="syncStatusDot" class="h-1.5 w-1.5 rounded-full bg-[#caa869]"></span>
+              <span id="syncStatusText">Yerel Mod</span>
+            </span>
+          </div>
+          <h1 class="font-serif-display text-2xl sm:text-3xl font-semibold tracking-wide text-[#fbf7ef]">
+            Haklılık Galerisi
+          </h1>
+        </div>
+
+        <div class="flex items-center gap-2.5 sm:gap-3">
+          <button
+            id="openAddModalBtn"
+            class="rounded-lg border border-[#caa869]/50 bg-[#caa869]/14 px-3.5 py-2 text-xs font-medium tracking-wider text-[#f3e3be] transition hover:border-[#e9d3a0] hover:bg-[#caa869]/24"
+          >
+            + Yeni Eser Ekle
+          </button>
+          <button
+            id="lockGalleryBtn"
+            title="Sergi Perdelerini Kapat"
+            class="rounded-lg border border-[#caa869]/25 px-3 py-2 text-xs text-[#a8a196] transition hover:border-[#caa869]/55 hover:text-[#fbf7ef]"
+          >
+            Kilitle
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Sergi Giriş Yazısı, İstatistikler & Filtreler -->
+    <section class="mx-auto w-full max-w-6xl px-5 pt-8 pb-6 sm:px-8 sm:pt-10">
+      <div class="mx-auto max-w-2xl text-center">
+        <p class="font-serif-editorial text-sm sm:text-base italic text-[#c4bcb0]">
+          “Dinlemediğim her söz, bu salonda çerçevelenmiş bir esere dönüşür. Mühür yetkisi yalnızca küratöre aittir.”
+        </p>
+      </div>
+
+      <!-- İstatistik Şeridi -->
+      <div class="mx-auto mt-6 grid max-w-2xl grid-cols-3 divide-x divide-[#caa869]/22 rounded-xl border border-[#caa869]/25 bg-[#0b1310]/75 py-3.5 text-center shadow-xl">
+        <div class="px-2">
+          <div id="statTotalWorks" class="font-serif-display text-2xl sm:text-3xl font-semibold text-[#caa869]">0</div>
+          <div class="mt-0.5 text-[10px] sm:text-[11px] uppercase tracking-[0.18em] text-[#9b9488]">Toplam Eser</div>
+        </div>
+        <div class="px-2">
+          <div id="statPendingWorks" class="font-serif-display text-2xl sm:text-3xl font-semibold text-[#e27173]">0</div>
+          <div class="mt-0.5 text-[10px] sm:text-[11px] uppercase tracking-[0.18em] text-[#9b9488]">Onay Bekleyen</div>
+        </div>
+        <div class="px-2">
+          <div id="statTotalWords" class="font-serif-display text-2xl sm:text-3xl font-semibold text-[#caa869]">0</div>
+          <div class="mt-0.5 text-[10px] sm:text-[11px] uppercase tracking-[0.18em] text-[#9b9488]">Yazılan Kelime</div>
+        </div>
+      </div>
+
+      <!-- Filtre Çubuğu -->
+      <div class="mt-7 flex flex-wrap items-center justify-center gap-2 sm:gap-3" role="tablist" aria-label="Koleksiyon Filtresi">
+        <button
+          data-filter="all"
+          class="filter-btn inline-flex items-center gap-2 rounded-full border border-[#caa869] bg-[#caa869]/22 px-4 py-1.5 text-xs font-medium tracking-wider text-[#fbf7ef] transition"
+        >
+          Tümü
+        </button>
+        <button
+          data-filter="pending"
+          class="filter-btn inline-flex items-center gap-2 rounded-full border border-[#caa869]/25 bg-[#0b1310]/65 px-4 py-1.5 text-xs font-medium tracking-wider text-[#b7afa2] transition hover:border-[#caa869]/60 hover:text-[#fbf7ef]"
+        >
+          <span>Onay Bekleyenler</span>
+          <span id="filterPendingBadge" class="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#8f1d24] px-1.5 text-[10px] font-semibold text-[#fbf7ef]">0</span>
+        </button>
+        <button
+          data-filter="approved"
+          class="filter-btn inline-flex items-center gap-2 rounded-full border border-[#caa869]/25 bg-[#0b1310]/65 px-4 py-1.5 text-xs font-medium tracking-wider text-[#b7afa2] transition hover:border-[#caa869]/60 hover:text-[#fbf7ef]"
+        >
+          Mühürlenenler
+        </button>
+        <button
+          data-filter="rejected"
+          class="filter-btn inline-flex items-center gap-2 rounded-full border border-[#caa869]/25 bg-[#0b1310]/65 px-4 py-1.5 text-xs font-medium tracking-wider text-[#b7afa2] transition hover:border-[#caa869]/60 hover:text-[#fbf7ef]"
+        >
+          <span>Reddedilenler</span>
+          <span id="filterRejectedBadge" class="hidden inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#3a161a] px-1.5 text-[10px] font-semibold text-[#f3c4c7]">0</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Tavan Raylı Spot Sistemi & Duvar Çıtası -->
+    <div class="w-full mt-2">
+      <div class="ceiling-track-bar w-full"></div>
+      <div class="wall-molding-top w-full"></div>
+    </div>
+
+    <!-- Altın Resim Asma Rayı -->
+    <div class="mx-auto w-full max-w-6xl px-5 sm:px-8 mt-4">
+      <div class="gallery-rail rounded-full"></div>
+    </div>
+
+    <!-- Sergi Duvarı Eser Izgarası -->
+    <main class="mx-auto w-full max-w-6xl flex-1 px-5 pb-12 sm:px-8">
+      <div id="galleryGrid" class="grid grid-cols-1 gap-x-10 gap-y-14 md:grid-cols-2 lg:grid-cols-3">
+        <!-- Eserler JavaScript ile çizilir -->
+      </div>
+      <div id="emptyFilterState" class="hidden py-20 text-center">
+        <p id="emptyFilterTitle" class="font-serif-display text-2xl text-[#caa869]">Bu bölümde henüz eser bulunmuyor.</p>
+        <p id="emptyFilterSub" class="mt-2 text-xs tracking-wider text-[#8e877b]">Tüm koleksiyonu görmek için filtreyi değiştirebilir veya yeni bir eser asabilirsin.</p>
+      </div>
+    </main>
+
+    <!-- Müze Zemini: Süpürgelik, Pirinç Direkli Kadife Bariyer Halatları & Meşe Parke -->
+    <footer class="museum-floor-zone w-full">
+      <div class="velvet-rope-barrier" aria-hidden="true">
+        <svg viewBox="0 0 1200 100" preserveAspectRatio="none" class="h-full w-full">
+          <defs>
+            <linearGradient id="brassPost" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#6d5327" />
+              <stop offset="45%" stop-color="#f0d99e" />
+              <stop offset="75%" stop-color="#9e7d40" />
+              <stop offset="100%" stop-color="#4e3a18" />
+            </linearGradient>
+            <linearGradient id="velvetRope" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#a8202b" />
+              <stop offset="50%" stop-color="#6d1118" />
+              <stop offset="100%" stop-color="#3c070b" />
+            </linearGradient>
+            <filter id="ropeShadow" x="-10%" y="-10%" width="120%" height="140%">
+              <feDropShadow dx="0" dy="6" stdDeviation="4" flood-color="#000" flood-opacity="0.65" />
+            </filter>
+          </defs>
+
+          <path d="M 60 32 Q 200 76 340 32" fill="none" stroke="url(#velvetRope)" stroke-width="8" stroke-linecap="round" filter="url(#ropeShadow)" />
+          <path d="M 340 32 Q 480 76 600 32" fill="none" stroke="url(#velvetRope)" stroke-width="8" stroke-linecap="round" filter="url(#ropeShadow)" />
+          <path d="M 600 32 Q 720 76 860 32" fill="none" stroke="url(#velvetRope)" stroke-width="8" stroke-linecap="round" filter="url(#ropeShadow)" />
+          <path d="M 860 32 Q 1000 76 1140 32" fill="none" stroke="url(#velvetRope)" stroke-width="8" stroke-linecap="round" filter="url(#ropeShadow)" />
+
+          <g fill="url(#brassPost)">
+            <rect x="55" y="24" width="10" height="72" rx="2" />
+            <circle cx="60" cy="22" r="8" />
+            <ellipse cx="60" cy="96" rx="18" ry="4" fill="#4e3a18" />
+            <rect x="335" y="24" width="10" height="72" rx="2" />
+            <circle cx="340" cy="22" r="8" />
+            <ellipse cx="340" cy="96" rx="18" ry="4" fill="#4e3a18" />
+            <rect x="595" y="24" width="10" height="72" rx="2" />
+            <circle cx="600" cy="22" r="8" />
+            <ellipse cx="600" cy="96" rx="18" ry="4" fill="#4e3a18" />
+            <rect x="855" y="24" width="10" height="72" rx="2" />
+            <circle cx="860" cy="22" r="8" />
+            <ellipse cx="860" cy="96" rx="18" ry="4" fill="#4e3a18" />
+            <rect x="1135" y="24" width="10" height="72" rx="2" />
+            <circle cx="1140" cy="22" r="8" />
+            <ellipse cx="1140" cy="96" rx="18" ry="4" fill="#4e3a18" />
+          </g>
+        </svg>
+      </div>
+
+      <div class="baseboard-trim w-full"></div>
+      <div class="oak-parquet-floor flex flex-col items-center justify-end pb-6 pt-12 text-center">
+        <p class="text-[11px] uppercase tracking-[0.3em] text-[#a79b88]/80">
+          Haklılık Galerisi · Özel Koleksiyon · Küratör Onaylı Daimi Sergi
+        </p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- =========================================================
+       3. ESER OKUMA FOLYOSU & FİZİKSEL DAMGA ANİMASYONU MODALI
+       ========================================================= -->
+  <div id="readingModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/84 p-3 sm:p-6 backdrop-blur-sm">
+    <div id="archivalFolio" class="archival-folio relative max-h-[92vh] w-full max-w-2xl overflow-y-auto overflow-x-hidden rounded-xl p-6 sm:p-12">
+      <button
+        id="closeReadingBtn"
+        aria-label="Kapat"
+        class="absolute right-4 top-4 z-40 flex h-9 w-9 items-center justify-center rounded-full border border-[#221d18]/20 bg-[#fbf7ef]/90 text-[#221d18] transition hover:bg-[#221d18] hover:text-[#fbf7ef]"
+      >
+        ✕
+      </button>
+
+      <!-- Fiziksel Ahşap Saplı & Pirinç Tabanlı 3D Damga Aleti -->
+      <div id="physicalStampTool" aria-hidden="true">
+        <svg viewBox="0 0 160 180" class="h-full w-full drop-shadow-[0_18px_22px_rgba(0,0,0,0.45)]">
+          <defs>
+            <linearGradient id="woodHandle" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#3a1c0e" />
+              <stop offset="35%" stop-color="#7c4223" />
+              <stop offset="65%" stop-color="#5a2c15" />
+              <stop offset="100%" stop-color="#2b1308" />
+            </linearGradient>
+            <linearGradient id="brassBase" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#6b5224" />
+              <stop offset="38%" stop-color="#f3dca2" />
+              <stop offset="72%" stop-color="#b28e48" />
+              <stop offset="100%" stop-color="#533e19" />
+            </linearGradient>
+          </defs>
+          <ellipse cx="80" cy="28" rx="22" ry="20" fill="url(#woodHandle)" />
+          <path d="M64 42 C68 62, 68 82, 62 104 L98 104 C92 82, 92 62, 96 42 Z" fill="url(#woodHandle)" />
+          <rect x="58" y="100" width="44" height="10" rx="3" fill="url(#brassBase)" />
+          <path d="M36 122 C36 112, 54 108, 80 108 C106 108, 124 112, 124 122 L124 142 C124 150, 104 156, 80 156 C56 156, 36 150, 36 142 Z" fill="url(#brassBase)" />
+          <ellipse cx="80" cy="148" rx="44" ry="11" fill="#7c151c" />
+        </svg>
+      </div>
+
+      <div id="inkSplatterZone" class="pointer-events-none absolute right-20 top-28 z-20 h-2 w-2" aria-hidden="true"></div>
+
+      <!-- Kırmızı Mürekkep Mührü -->
+      <div id="modalStamp" class="pointer-events-none absolute right-6 top-14 sm:right-10 sm:top-12 z-10 hidden select-none">
+        <svg viewBox="0 0 160 160" class="h-28 w-28 sm:h-34 sm:w-34 drop-shadow-[0_3px_6px_rgba(143,29,36,0.22)]" aria-label="Haklı Çıktı Mührü">
+          <defs>
+            <path id="stampTopArc" d="M 24,80 A 56,56 0 1,1 136,80" />
+            <path id="stampBottomArc" d="M 136,80 A 56,56 0 1,1 24,80" />
+          </defs>
+          <circle cx="80" cy="80" r="74" fill="rgba(143, 29, 36, 0.05)" stroke="#8f1d24" stroke-width="3.4" stroke-dasharray="140 2 90 3 120 2" />
+          <circle cx="80" cy="80" r="65" fill="none" stroke="#8f1d24" stroke-width="1.1" stroke-dasharray="3.5 2.5" />
+          <circle cx="80" cy="80" r="42" fill="none" stroke="#8f1d24" stroke-width="1.4" />
+
+          <text fill="#8f1d24" font-family="Inter, sans-serif" font-size="10" font-weight="700" letter-spacing="2.3">
+            <textPath href="#stampTopArc" startOffset="50%" text-anchor="middle">HAKLI ÇIKTI</textPath>
+          </text>
+          <text fill="#8f1d24" font-family="Inter, sans-serif" font-size="8.2" font-weight="700" letter-spacing="1.7">
+            <textPath href="#stampBottomArc" startOffset="50%" text-anchor="middle">KÜRATÖR ONAYLI</textPath>
+          </text>
+
+          <text x="80" y="77" text-anchor="middle" fill="#8f1d24" font-family="Cormorant Garamond, serif" font-size="26" font-weight="700">%100</text>
+          <text id="stampDateText" x="80" y="94" text-anchor="middle" fill="#8f1d24" font-family="Inter, sans-serif" font-size="8" font-weight="600" letter-spacing="1.2">ONAYLANDI</text>
+        </svg>
+      </div>
+
+      <!-- Koyu Bordo-Antrasit Reddetme Damgası -->
+      <div id="modalRejectStamp" class="pointer-events-none absolute right-5 top-14 sm:right-9 sm:top-12 z-10 hidden select-none">
+        <svg viewBox="0 0 210 104" class="h-20 w-40 sm:h-24 sm:w-48 drop-shadow-[0_3px_6px_rgba(45,12,16,0.28)]" aria-label="Reddedildi Damgası">
+          <rect x="6" y="6" width="198" height="92" rx="6" fill="rgba(74, 15, 22, 0.06)" stroke="#5c1118" stroke-width="3.6" stroke-dasharray="120 2 80 3 110 2" />
+          <rect x="13" y="13" width="184" height="78" rx="3" fill="none" stroke="#5c1118" stroke-width="1.3" />
+          <line x1="26" y1="31" x2="184" y2="31" stroke="#5c1118" stroke-width="0.9" stroke-opacity="0.65" />
+          <line x1="26" y1="73" x2="184" y2="73" stroke="#5c1118" stroke-width="0.9" stroke-opacity="0.65" />
+          <text x="105" y="25" text-anchor="middle" fill="#5c1118" font-family="Inter, sans-serif" font-size="8.5" font-weight="700" letter-spacing="2.4">KÜRATÖR KARARI</text>
+          <text x="105" y="61" text-anchor="middle" fill="#6b1119" font-family="Cormorant Garamond, serif" font-size="29" font-weight="700" letter-spacing="2.2">REDDEDİLDİ</text>
+          <text id="rejectStampDateText" x="105" y="85" text-anchor="middle" fill="#5c1118" font-family="Inter, sans-serif" font-size="8" font-weight="600" letter-spacing="1.6">YETERSİZ ÖZÜR</text>
+        </svg>
+      </div>
+
+      <!-- Eser Üst Bilgisi -->
+      <div class="pr-24 sm:pr-32">
+        <p id="modalRomanNum" class="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#8f1d24]">ESER NO. I</p>
+        <h2 id="modalTitle" class="font-serif-display mt-1 text-3xl sm:text-4xl font-semibold leading-tight text-[#1c1814]"></h2>
+        <p id="modalDate" class="mt-1.5 text-xs tracking-wider text-[#6e665c]"></p>
+      </div>
+
+      <!-- Dinlenmeyen Tavsiye & Yaşanan Hasar -->
+      <div class="mt-6 rounded-lg border border-[#caa869]/45 bg-[#f2eadc]/85 p-4 text-sm space-y-2.5">
+        <div>
+          <span class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-[#745a2b]">Dinlenmeyen Tavsiye</span>
+          <p id="modalWarning" class="mt-0.5 text-[#2b251e]"></p>
+        </div>
+        <div class="border-t border-[#caa869]/25 pt-2.5">
+          <span class="text-[10.5px] font-semibold uppercase tracking-[0.18em] text-[#8f1d24]">Yaşanan Hasar</span>
+          <p id="modalDamage" class="mt-0.5 text-[#2b251e]"></p>
+        </div>
+      </div>
+
+      <!-- Tatlı Pişman Kirpi & Dişi Tilki İllüstrasyonu -->
+      <div id="modalCharacterVignette" class="mt-6 flex flex-col items-center justify-center rounded-xl border border-[#caa869]/45 bg-gradient-to-b from-[#f9f3e7] to-[#f1e7d5] px-4 py-3.5 shadow-inner"></div>
+
+      <!-- 200 Kelimelik Essay Metni -->
+      <article id="modalBody" class="essay-dropcap font-serif-editorial mt-6 whitespace-pre-line text-[15.5px] sm:text-[16.5px] leading-[1.9] text-[#221d18]"></article>
+
+      <!-- Küratör Onay & Damga Basma Paneli -->
+      <div id="curatorActionBox" class="mt-8 rounded-xl border border-[#8f1d24]/30 bg-[#f5ecdc]/90 p-5 shadow-inner">
+        <div class="flex items-center gap-2">
+          <span class="pulse-dot !bg-[#8f1d24]"></span>
+          <p class="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#8f1d24]">Küratör Onayı &amp; Mühürleme</p>
+        </div>
+        <p class="mt-1.5 text-xs text-[#5d554b]">
+          Bu eser henüz mühürlenmedi. İstersen kısa bir küratör notu ekleyip kırmızı mührünü basabilir ya da özrü yetersiz bulup reddedebilirsin.
+        </p>
+
+        <div class="mt-4 flex flex-col gap-3">
+          <input
+            id="curatorNoteInput"
+            type="text"
+            maxlength="140"
+            placeholder="Küratör notu (isteğe bağlı)... örn: Bir daha sözümü dinle!"
+            class="w-full rounded-lg border border-[#caa869]/55 bg-[#fbf7ef] px-3.5 py-2.5 text-xs text-[#221d18] placeholder-[#8c8377] outline-none transition focus:border-[#8f1d24]"
+          />
+          <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-end">
+            <button
+              id="stampRejectBtn"
+              type="button"
+              class="inline-flex items-center justify-center gap-2 rounded-lg border border-[#5c1118]/75 bg-gradient-to-b from-[#331a1d] to-[#1d0e10] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-[#f3d1d4] shadow-[0_6px_14px_rgba(32,10,14,0.3)] transition hover:from-[#472126] hover:to-[#291215] active:scale-[0.97]"
+            >
+              <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M9 9l6 6M15 9l-6 6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              Reddet
+            </button>
+            <button
+              id="stampApproveBtn"
+              type="button"
+              class="inline-flex items-center justify-center gap-2 rounded-lg border border-[#caa869] bg-gradient-to-b from-[#a6222a] to-[#721319] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-[#fbf3e4] shadow-[0_6px_16px_rgba(143,29,36,0.4)] transition hover:from-[#b82831] hover:to-[#82171e] active:scale-[0.97]"
+            >
+              <svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M8.5 12.2l2.3 2.3 4.7-5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+              Mührü Bas ve Onayla
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Onaylanmış veya Reddedilmiş Küratör Notu Alanı -->
+      <div id="curatorApprovedBox" class="mt-8 hidden rounded-xl border border-[#caa869]/45 bg-[#f4ecde]/80 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span id="curatorDecisionTitle" class="text-[10.5px] font-semibold uppercase tracking-[0.22em] text-[#8f1d24]">Küratör Tarafından Mühürlendi</span>
+          <span id="approvedTimestamp" class="text-[11px] text-[#6e665c]"></span>
+        </div>
+        <blockquote id="approvedNoteQuote" class="font-serif-editorial mt-3 hidden border-l-2 border-[#8f1d24] pl-3.5 text-sm italic text-[#2a241d]"></blockquote>
+        <div class="mt-3 flex justify-end">
+          <button
+            id="unapproveTestBtn"
+            type="button"
+            class="text-[11px] underline decoration-[#8f1d24]/40 underline-offset-4 text-[#7c7368] transition hover:text-[#8f1d24]"
+          >
+            Kararı Kaldır (Tekrar Değerlendir)
+          </button>
+        </div>
+      </div>
+
+      <!-- Alt Bilgi & Eserler Arası Gezinme -->
+      <div class="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-[#caa869]/35 pt-5 text-xs text-[#6e665c]">
+        <span id="modalWordCount" class="font-medium tracking-wide"></span>
+        <div class="flex items-center gap-2">
+          <button
+            id="prevArtworkBtn"
+            class="rounded-md border border-[#221d18]/25 px-3 py-1.5 text-xs font-medium text-[#221d18] transition hover:bg-[#221d18] hover:text-[#fbf7ef] disabled:pointer-events-none disabled:opacity-35"
+          >
+            ← Önceki Eser
+          </button>
+          <button
+            id="nextArtworkBtn"
+            class="rounded-md border border-[#221d18]/25 px-3 py-1.5 text-xs font-medium text-[#221d18] transition hover:bg-[#221d18] hover:text-[#fbf7ef] disabled:pointer-events-none disabled:opacity-35"
+          >
+            Sonraki Eser →
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       4. YENİ ESER EKLEME MODALI
+       ========================================================= -->
+  <div id="addModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/84 p-3 sm:p-6 backdrop-blur-sm">
+    <div class="relative max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-xl border border-[#caa869]/45 bg-[#101815] p-6 sm:p-8 text-[#ece7de] shadow-2xl">
+      <button
+        id="closeAddBtn"
+        aria-label="Kapat"
+        class="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full border border-[#caa869]/30 text-[#a8a196] transition hover:border-[#caa869] hover:text-[#fbf7ef]"
+      >
+        ✕
+      </button>
+
+      <p class="text-[10px] uppercase tracking-[0.28em] text-[#caa869]">Koleksiyon Yönetimi</p>
+      <h2 class="font-serif-display mt-1 text-2xl sm:text-3xl font-semibold text-[#fbf7ef]">
+        Duvara Yeni Eser As
+      </h2>
+      <p class="mt-1 text-xs text-[#9b9488]">
+        Eklenen her yeni eser <span class="text-[#e27173]">Onay Bekliyor</span> kurdelesiyle duvara asılır ve onun mührünü bekler.
+      </p>
+
+      <form id="addArtworkForm" class="mt-5 space-y-4">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider text-[#caa869]">Eser Başlığı</label>
+            <input id="newTitle" type="text" required placeholder="Örn: Şemsiyesiz Yürüyüş" class="mt-1 w-full rounded-lg border border-[#caa869]/30 bg-[#090f0d] px-3 py-2 text-sm text-[#fbf7ef] outline-none focus:border-[#caa869]" />
+          </div>
+          <div>
+            <label class="block text-[11px] uppercase tracking-wider text-[#caa869]">Tarih</label>
+            <input id="newDate" type="text" required placeholder="Örn: 26 Aralık 2026" class="mt-1 w-full rounded-lg border border-[#caa869]/30 bg-[#090f0d] px-3 py-2 text-sm text-[#fbf7ef] outline-none focus:border-[#caa869]" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider text-[#caa869]">Dinlenmeyen Tavsiye</label>
+          <input id="newWarning" type="text" required placeholder="Örn: Hava bozacak, yanına mont al." class="mt-1 w-full rounded-lg border border-[#caa869]/30 bg-[#090f0d] px-3 py-2 text-sm text-[#fbf7ef] outline-none focus:border-[#caa869]" />
+        </div>
+
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider text-[#caa869]">Yaşanan Hasar</label>
+          <input id="newDamage" type="text" required placeholder="Örn: Sırılsıklam ıslanma ve 2 gün boğaz ağrısı." class="mt-1 w-full rounded-lg border border-[#caa869]/30 bg-[#090f0d] px-3 py-2 text-sm text-[#fbf7ef] outline-none focus:border-[#caa869]" />
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between">
+            <label class="block text-[11px] uppercase tracking-wider text-[#caa869]">Özür &amp; Haklılık Metni</label>
+            <span id="liveWordCount" class="text-[11px] text-[#9b9488]">0 / 200 kelime</span>
+          </div>
+          <textarea id="newBody" rows="6" required placeholder="En az 200 kelimelik metnini buraya yaz..." class="mt-1 w-full rounded-lg border border-[#caa869]/30 bg-[#090f0d] px-3 py-2.5 font-serif-editorial text-sm leading-relaxed text-[#fbf7ef] outline-none focus:border-[#caa869]"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-2">
+          <button type="button" id="cancelAddBtn" class="rounded-lg border border-[#caa869]/25 px-4 py-2 text-xs text-[#a8a196] hover:text-[#fbf7ef]">
+            Vazgeç
+          </button>
+          <button type="submit" id="submitAddBtn" class="rounded-lg border border-[#caa869] bg-[#caa869]/20 px-5 py-2 text-xs font-medium uppercase tracking-widest text-[#fbf7ef] transition hover:bg-[#caa869]/35">
+            Duvara As
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 0. FIREBASE AYARLARI (BURAYI KENDİ FIREBASE CONFIG BİLGİLERİNLE DOLDUR)
+    // =========================================================================
+    // Burayı boş veya "BURAYA_..." olarak bırakırsan site otomatik "Yerel Mod"da
+    // (tarayıcı hafızasında) sorunsuz çalışmaya devam eder.
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyBRufpbg5yflNSNopnRhX-_b7NXH11fB6I",
+      authDomain: "haklilikgaleri.firebaseapp.com",
+      projectId: "haklilikgaleri",
+      storageBucket: "haklilikgaleri.firebasestorage.app",
+      messagingSenderId: "115312073567",
+      appId: "1:115312073567:web:2334e0852b1694c3c8b4ea"
+    };
+
+    const FIRESTORE_COLLECTION = "initializeApp(firebaseConfig)";
+
+    // =========================================================================
+    // 1. ÖRNEK SERGİ ESERLERİ (Sadece Yerel Mod'da önizleme için kullanılır)
+    // =========================================================================
+    const VARSAYILAN_ESERLER = [
+      {
+        id: "eser-1",
+        baslik: "İnce Ceketle Akşam Ayazına Meydan Okuma",
+        tarih: "14 Kasım 2026",
+        uyari: "Akşam hava çok düşecek, kalın montunu almadan çıkma.",
+        sonuc: "Dönüş yolunda titreyerek yürümek ve ertesi gün ıhlamur eşliğinde pişmanlık.",
+        metin: `Evden çıkmadan hemen önce pencereden dışarı bakıp öğle güneşinin parlaklığına aldandım. Sen ise hava durumunu bile açmaya gerek duymadan, sadece o her zamanki keskin sezginle akşam ayazının sert olacağını ve kalın montumu mutlaka almam gerektiğini söyledin. Ben ise kendimden son derece emin bir tavırla üşümeyeceğimi, kalın montun sadece elimde yük olacağını savunarak ince ceketimle kapıdan çıktım.
+
+Günün ilk saatlerinde kendi kararımın ne kadar isabetli olduğunu düşünürken, güneşin batmasıyla birlikte rüzgârın tonu tamamen değişti. Eve dönüş yolunda her adımda biraz daha büzülürken, aklımdan geçen tek şey kapıdan çıkarken kurduğun o tek cümleydi. Ertesi sabah boğazımdaki hafif yanma ve elimdeki sıcak ıhlamur bardağıyla, haklılığının tartışmaya kapalı bir gerçek olduğunu bir kez daha anladım. Bundan böyle hava durumu tahminlerine değil, doğrudan senin sözüne güveneceğimi bu eserle resmi olarak kayda geçiriyorum.`,
+        status: "approved",
+        approved: true,
+        approvedDate: "15.11.2026",
+        curatorNote: "Bir dahaki sefere montunu kapının önüne bizzat koyacağım, yine de affedildin.",
+        createdAt: 1
+      },
+      {
+        id: "eser-2",
+        baslik: "Son Dakika Yola Çıkış ve Trafikle Yüzleşme",
+        tarih: "12 Aralık 2026",
+        uyari: "Yirmi dakika erken çıkalım, bu saatte ana cadde kilitlenir.",
+        sonuc: "Kırmızı ışıkta geçen kırk dakika ve yetişmek için atılan gereksiz depar.",
+        metin: `Planlanan saatten yirmi dakika önce evden çıkmamız gerektiğini söylediğinde, haritadaki yeşil çizgilere bakıp yolun bomboş olduğunu iddia ettim. Beş dakikada varacağımızı, erkenden gidip boşuna beklemeye hiç gerek olmadığını söyleyerek hazırlanmayı ağırdan aldım. Senin sakin ama kararlı uyarına rağmen kendi zaman hesabımın şaşmayacağına fazlasıyla inanmıştım.
+
+Ana caddeye çıktığımız ilk kavşakta fren lambalarının oluşturduğu o bitmek bilmeyen kırmızı nehirle karşılaştığımızda, içimden sessizce yenilgiyi kabul etmeye başladım. Dakikalar ilerledikçe haritadaki tahmini varış süresi sürekli uzadı ve sonunda aracımızı uzağa bırakıp son metreleri hızlı adımlarla yürümek zorunda kaldık. Hem gereksiz bir stres yaşadım hem de senin öngörünün ne kadar isabetli olduğunu tüm ayrıntılarıyla tecrübe ettim. Zaman yönetimi ve şehir içi trafik sezgisi konusunda otoriteni itirazsız kabul ediyor, bir sonraki seferde kapıda senden önce hazır olacağıma söz veriyorum.`,
+        status: "pending",
+        approved: false,
+        approvedDate: "",
+        curatorNote: "",
+        createdAt: 2
+      },
+      {
+        id: "eser-3",
+        baslik: "Gece Yarısı Kahvesi ve Uykusuz Sabah",
+        tarih: "26 Aralık 2026",
+        uyari: "Saat on biri geçti, o filtre kahveyi içersen sabaha kadar uyuyamazsın.",
+        sonuc: "Saat 04.30'a kadar tavanı izlemek ve ertesi gün zombi modunda toplantıya girmek.",
+        metin: `Akşamın geç saatinde mutfağa yönelip kahve makinesini çalıştırdığımda, bana bakıp bu saatte kafein alırsam bütün gece gözümü kırpamayacağımı hatırlattın. Ben ise kahvenin beni hiçbir zaman etkilemediğini, hatta aksine rahatlatıp daha derin uyuttuğunu iddia ederek koca kupayı keyifle bitirdim. Senin bu konudaki haklı uyarını yine kendi bildiğimden şaşmayarak göz ardı ettim.
+
+Gece yarısını geçip yatağa uzandığımda, zihnimin sanki sabahın dokuzuymuş gibi berrak ve hızlı çalıştığını fark ettim. Saatler ilerledikçe dönüp durdum, ertesi günün bütün planlarını tavanı izleyerek yaptım ve ancak gün ağarmaya yakın uykuya dalabildim. Sabah alarm çaldığında yaşadığım pişmanlık tarif edilemezdi. Kendi biyolojimi benden bile iyi tanıdığını resmen kabul ediyor, saat sekizden sonra kahve konusunu tamamen senin yetkine devrediyorum.`,
+        status: "pending",
+        approved: false,
+        approvedDate: "",
+        curatorNote: "",
+        createdAt: 3
+      }
+    ];
+
+    const SERGI_SIFRESI = "listen wife perfect life";
+    const STORAGE_WORKS_KEY = "haklilik_galerisi_custom_works_v3";
+    const STORAGE_APPROVALS_KEY = "haklilik_galerisi_approvals_v3";
+
+    let db = null;
+    let firebaseAktif = false;
+    let tumEserler = [];
+    let aktifFiltre = "all";
+    let aktifEserId = null;
+    let damgaAnimasyonAktif = false;
+
+    // =========================================================================
+    // 2. FIREBASE BAŞLATMA VE CANLI SENKRONİZASYON
+    // =========================================================================
+    function syncRozetiGuncelle(durum, metin) {
+      const dot = document.getElementById("syncStatusDot");
+      const text = document.getElementById("syncStatusText");
+      text.textContent = metin;
+      if (durum === "online") {
+        dot.className = "h-1.5 w-1.5 rounded-full bg-[#68d391] shadow-[0_0_8px_#68d391]";
+      } else if (durum === "error") {
+        dot.className = "h-1.5 w-1.5 rounded-full bg-[#e27173]";
+      } else {
+        dot.className = "h-1.5 w-1.5 rounded-full bg-[#caa869]";
+      }
+    }
+
+    function firebaseBaslat() {
+      const configGecerli =
+        FIREBASE_CONFIG.apiKey &&
+        !FIREBASE_CONFIG.apiKey.startsWith("BURAYA_") &&
+        FIREBASE_CONFIG.projectId &&
+        !FIREBASE_CONFIG.projectId.startsWith("BURAYA_") &&
+        typeof firebase !== "undefined";
+
+      if (!configGecerli) {
+        firebaseAktif = false;
+        syncRozetiGuncelle("local", "Yerel Mod");
+        yerelVerileriYukle();
+        galeriyiCiz();
+        return;
+      }
+
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(FIREBASE_CONFIG);
+        }
+        db = firebase.firestore();
+        firebaseAktif = true;
+        syncRozetiGuncelle("online", "Canlı · Firebase");
+
+        // Gerçek zamanlı dinleme: biri eser ekler veya mühür basarsa diğerinin ekranı anında güncellenir
+        db.collection(FIRESTORE_COLLECTION)
+          .orderBy("createdAt", "asc")
+          .onSnapshot(
+            (snapshot) => {
+              tumEserler = snapshot.docs.map((doc) => ({
+                id: doc.id,
+                ...doc.data()
+              }));
+              galeriyiCiz();
+
+              // Eğer o an okuma modalı açıksa ve animasyon oynamıyorsa içeriği canlı güncelle
+              const modalAcik = !document.getElementById("readingModal").classList.contains("hidden");
+              if (modalAcik && aktifEserId && !damgaAnimasyonAktif) {
+                const mevcut = tumEserler.find((e) => e.id === aktifEserId);
+                if (mevcut) eseriAc(aktifEserId, true);
+              }
+            },
+            (err) => {
+              console.error("Firestore dinleme hatası:", err);
+              syncRozetiGuncelle("error", "Bağlantı Hatası");
+            }
+          );
+      } catch (err) {
+        console.error("Firebase başlatılamadı:", err);
+        firebaseAktif = false;
+        syncRozetiGuncelle("error", "Yerel Mod (Hata)");
+        yerelVerileriYukle();
+        galeriyiCiz();
+      }
+    }
+
+    // =========================================================================
+    // 3. WEB AUDIO API — GERÇEKÇİ TOK DAMGA BASMA SESİ ("TOK!")
+    // =========================================================================
+    function damgaSesiCal(isReject = false) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = isReject ? "sawtooth" : "triangle";
+        osc.frequency.setValueAtTime(isReject ? 112 : 145, now);
+        osc.frequency.exponentialRampToValueAtTime(isReject ? 28 : 38, now + (isReject ? 0.19 : 0.14));
+        gain.gain.setValueAtTime(isReject ? 0.92 : 0.85, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + (isReject ? 0.21 : 0.16));
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + (isReject ? 0.22 : 0.17));
+
+        const bufferSize = ctx.sampleRate * 0.08;
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.setValueAtTime(isReject ? 520 : 750, now);
+        filter.Q.setValueAtTime(1.2, now);
+
+        const noiseGain = ctx.createGain();
+        noiseGain.gain.setValueAtTime(isReject ? 0.55 : 0.45, now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+
+        noise.connect(filter);
+        filter.connect(noiseGain);
+        noiseGain.connect(ctx.destination);
+        noise.start(now);
+      } catch (e) {}
+    }
+
+    function murekkepSicrat(color = "#8f1d24") {
+      const zone = document.getElementById("inkSplatterZone");
+      zone.innerHTML = "";
+      for (let i = 0; i < 14; i++) {
+        const p = document.createElement("span");
+        p.className = "ink-splatter-particle";
+        p.style.background = color;
+        const size = 2.5 + Math.random() * 4;
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 24 + Math.random() * 44;
+        p.style.width = `${size}px`;
+        p.style.height = `${size}px`;
+        p.style.setProperty("--dx", `${Math.cos(angle) * dist}px`);
+        p.style.setProperty("--dy", `${Math.sin(angle) * dist}px`);
+        zone.appendChild(p);
+      }
+      setTimeout(() => { zone.innerHTML = ""; }, 650);
+    }
+
+    function tozZerrecikleriOlustur() {
+      const layer = document.getElementById("dustLayer");
+      layer.innerHTML = "";
+      for (let i = 0; i < 24; i++) {
+        const mote = document.createElement("span");
+        mote.className = "dust-mote";
+        const size = 2 + Math.random() * 3.5;
+        mote.style.width = `${size}px`;
+        mote.style.height = `${size}px`;
+        mote.style.left = `${Math.random() * 100}%`;
+        mote.style.top = `${10 + Math.random() * 85}%`;
+        mote.style.animationDuration = `${9 + Math.random() * 14}s`;
+        mote.style.animationDelay = `${Math.random() * 10}s`;
+        layer.appendChild(mote);
+      }
+    }
+
+    // =========================================================================
+    // 4. YARDIMCI FONKSİYONLAR & YEREL DEPOLAMA
+    // =========================================================================
+    function toRoman(num) {
+      const map = [
+        [100, "C"], [90, "XC"], [50, "L"], [40, "XL"],
+        [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]
+      ];
+      let res = "";
+      let n = num;
+      for (const [val, sym] of map) {
+        while (n >= val) { res += sym; n -= val; }
+      }
+      return res || String(num);
+    }
+
+    function kelimeSay(metin) {
+      return (metin || "").trim().split(/\s+/).filter(Boolean).length;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function bugununTarihi() {
+      const d = new Date();
+      return `${String(d.getDate()).padStart(2, "0")}.${String(d.getMonth() + 1).padStart(2, "0")}.${d.getFullYear()}`;
+    }
+
+    function getEserStatus(eser) {
+      if (eser.status === "approved" || eser.status === "rejected" || eser.status === "pending") {
+        return eser.status;
+      }
+      return eser.approved ? "approved" : "pending";
+    }
+
+    function yerelVerileriYukle() {
+      let customWorks = [];
+      let approvals = {};
+      try {
+        const rawW = localStorage.getItem(STORAGE_WORKS_KEY);
+        if (rawW) customWorks = JSON.parse(rawW);
+        const rawA = localStorage.getItem(STORAGE_APPROVALS_KEY);
+        if (rawA) approvals = JSON.parse(rawA);
+      } catch (e) {
+        customWorks = [];
+        approvals = {};
+      }
+      const birlesik = [...VARSAYILAN_ESERLER, ...customWorks];
+      tumEserler = birlesik.map((eser) => (approvals[eser.id] ? { ...eser, ...approvals[eser.id] } : { ...eser }));
+    }
+
+    async function onayDurumunuKaydet(eserId, data) {
+      if (firebaseAktif && db) {
+        try {
+          await db.collection(FIRESTORE_COLLECTION).doc(eserId).update(data);
+        } catch (err) {
+          console.error("Firestore güncelleme hatası:", err);
+        }
+        return;
+      }
+      try {
+        const raw = localStorage.getItem(STORAGE_APPROVALS_KEY);
+        const approvals = raw ? JSON.parse(raw) : {};
+        approvals[eserId] = data;
+        localStorage.setItem(STORAGE_APPROVALS_KEY, JSON.stringify(approvals));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 5. PİŞMAN KİRPİ & SARILAN / ARKASI DÖNÜK DİŞİ TİLKİ SVG İLLÜSTRASYONU
+    // =========================================================================
+    function karakterIllustrasyonHTML(status, animateArrival = false, compact = false) {
+      const uid = "c" + Math.random().toString(36).slice(2, 7);
+      const isApproved = status === "approved";
+      const isRejected = status === "rejected";
+      const hasFox = isApproved || isRejected;
+      const foxAnimClass = animateArrival ? (isRejected ? "fox-turn-away-anim" : "fox-arrive-anim") : "";
+      const svgSizeClass = compact ? "h-24 w-48" : "h-44 sm:h-48 w-full max-w-[360px]";
+
+      let caption = "Pişman kirpi üzgünce küratörün mührünü bekliyor…";
+      let ariaLabel = "Pişman ve üzgün kirpi";
+      if (isApproved) {
+        caption = "Küratör affetti — kirpi ile tilki barışıp sarıldılar";
+        ariaLabel = "Mutlu kirpi ve ona sarılan dişi tilki";
+      } else if (isRejected) {
+        caption = "Küratör ikna olmadı — tilki arkası dönük küskünce bekliyor…";
+        ariaLabel = "Pişman kirpi ve yanında arkası dönük bekleyen dişi tilki";
+      }
+
+      const haloPrimary = isApproved ? "#f3cfa0" : (isRejected ? "#bfa5a8" : "#cfc5b8");
+      const haloSecondary = isApproved ? "#e8b49a" : (isRejected ? "#a69599" : "#b8b2aa");
+
+      return `
+        <svg viewBox="0 0 340 175" class="${svgSizeClass} overflow-visible" role="img" aria-label="${ariaLabel}">
+          <defs>
+            <radialGradient id="halo_${uid}" cx="50%" cy="52%" r="48%">
+              <stop offset="0%" stop-color="${haloPrimary}" stop-opacity="${isApproved ? "0.42" : "0.3"}" />
+              <stop offset="65%" stop-color="${haloSecondary}" stop-opacity="0.12" />
+              <stop offset="100%" stop-color="#f5ecdc" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="ground_${uid}" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#8c7254" stop-opacity="0.32" />
+              <stop offset="100%" stop-color="#8c7254" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="quillDark_${uid}" x1="15%" y1="0%" x2="85%" y2="100%">
+              <stop offset="0%" stop-color="#7c563c" />
+              <stop offset="55%" stop-color="#583a27" />
+              <stop offset="100%" stop-color="#3c2618" />
+            </linearGradient>
+            <linearGradient id="quillMid_${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#9e7354" />
+              <stop offset="100%" stop-color="#694630" />
+            </linearGradient>
+            <radialGradient id="hedgeFace_${uid}" cx="45%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="#fbf0df" />
+              <stop offset="65%" stop-color="#eed7b8" />
+              <stop offset="100%" stop-color="#d8b790" />
+            </radialGradient>
+            <linearGradient id="foxMain_${uid}" x1="10%" y1="0%" x2="90%" y2="100%">
+              <stop offset="0%" stop-color="#f28d49" />
+              <stop offset="52%" stop-color="#d86124" />
+              <stop offset="100%" stop-color="#a83f12" />
+            </linearGradient>
+            <linearGradient id="foxBack_${uid}" x1="20%" y1="0%" x2="80%" y2="100%">
+              <stop offset="0%" stop-color="#eb823c" />
+              <stop offset="55%" stop-color="#cb561c" />
+              <stop offset="100%" stop-color="#8f320d" />
+            </linearGradient>
+            <linearGradient id="foxTail_${uid}" x1="0%" y1="15%" x2="100%" y2="85%">
+              <stop offset="0%" stop-color="#eb7d37" />
+              <stop offset="60%" stop-color="#c94f19" />
+              <stop offset="100%" stop-color="#94330e" />
+            </linearGradient>
+            <linearGradient id="foxCream_${uid}" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#fffcf7" />
+              <stop offset="100%" stop-color="#f2e3cc" />
+            </linearGradient>
+          </defs>
+
+          <ellipse cx="170" cy="92" rx="${hasFox ? "132" : "86"}" ry="68" fill="url(#halo_${uid})" />
+          <ellipse cx="${hasFox ? "172" : "170"}" cy="154" rx="${hasFox ? "106" : "56"}" ry="10" fill="url(#ground_${uid})" />
+
+          <g opacity="0.65">
+            <path d="M 68 152 Q 74 145 81 151 Q 75 157 68 152 Z" fill="#c9894b" />
+            <path d="M 256 151 Q 263 144 270 150 Q 263 156 256 151 Z" fill="#b86b3a" />
+            <circle cx="88" cy="156" r="1.8" fill="#caa869" />
+            <circle cx="246" cy="155" r="1.5" fill="#caa869" />
+          </g>
+
+          <!-- KİRPİ -->
+          <g transform="translate(${hasFox ? (isRejected ? "54" : "64") : "114"}, 42)">
+            <path d="M 18 92
+                     C 8 78, 8 56, 17 41
+                     L 12 34 L 24 32 L 24 21 L 36 24 L 42 13 L 51 20 L 60 12 L 66 22
+                     L 78 17 L 80 28 L 91 27 L 88 38 L 98 43 L 91 53
+                     C 98 66, 97 82, 88 94
+                     C 76 110, 28 110, 18 92 Z"
+                  fill="url(#quillDark_${uid})" stroke="#3b2416" stroke-width="1.35" stroke-linejoin="round" />
+
+            <path d="M 24 44 L 31 32 L 38 40 L 47 28 L 54 37 L 64 28 L 70 38 L 80 33 L 82 45"
+                  fill="none" stroke="url(#quillMid_${uid})" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.85" />
+            <path d="M 19 60 L 25 51 M 86 58 L 92 50 M 32 25 L 36 31 M 61 21 L 63 29"
+                  stroke="#b58968" stroke-width="1.4" stroke-linecap="round" opacity="0.55" />
+
+            <g>
+              <circle cx="27" cy="54" r="8.5" fill="#deb992" stroke="#4e3322" stroke-width="1.3" />
+              <circle cx="27.5" cy="54.5" r="4.5" fill="#f0bfb4" />
+              <circle cx="81" cy="54" r="8.5" fill="#deb992" stroke="#4e3322" stroke-width="1.3" />
+              <circle cx="80.5" cy="54.5" r="4.5" fill="#f0bfb4" />
+            </g>
+
+            <path d="M 24 78
+                     C 23 55, 36 44, 54 44
+                     C 72 44, 85 55, 84 78
+                     C 83 98, 70 107, 54 107
+                     C 38 107, 25 98, 24 78 Z"
+                  fill="url(#hedgeFace_${uid})" stroke="#b9946e" stroke-width="1.2" />
+
+            <path d="M 46 45 Q 54 50 62 45" fill="none" stroke="#c8a27c" stroke-width="1.2" stroke-linecap="round" />
+            <ellipse cx="54" cy="92" rx="18" ry="12" fill="#fff7ec" opacity="0.55" />
+
+            ${isApproved ? `
+              <path d="M 37 67 Q 42.5 60.5 48 67" fill="none" stroke="#2f2017" stroke-width="2.2" stroke-linecap="round" />
+              <path d="M 60 67 Q 65.5 60.5 71 67" fill="none" stroke="#2f2017" stroke-width="2.2" stroke-linecap="round" />
+              <ellipse cx="34" cy="74" rx="6.5" ry="3.6" fill="#eb8a86" opacity="0.55" />
+              <ellipse cx="74" cy="74" rx="6.5" ry="3.6" fill="#eb8a86" opacity="0.55" />
+              <ellipse cx="54" cy="72" rx="4" ry="2.9" fill="#2b1d14" />
+              <ellipse cx="52.8" cy="71" rx="1.2" ry="0.7" fill="#ffffff" opacity="0.65" />
+              <path d="M 48.5 77.5 Q 54 83 59.5 77.5" fill="none" stroke="#2f2017" stroke-width="1.8" stroke-linecap="round" />
+              <ellipse cx="41" cy="103" rx="7" ry="4.5" fill="#e2be98" stroke="#99734f" stroke-width="1.1" />
+              <ellipse cx="67" cy="103" rx="7" ry="4.5" fill="#e2be98" stroke="#99734f" stroke-width="1.1" />
+              <path d="M 39 103 L 39 106 M 42 103 L 42 106 M 66 103 L 66 106 M 69 103 L 69 106" stroke="#99734f" stroke-width="0.9" stroke-linecap="round" />
+            ` : `
+              <circle cx="42" cy="68" r="5.4" fill="#241811" />
+              <circle cx="40.2" cy="66" r="1.9" fill="#ffffff" />
+              <circle cx="43.8" cy="70" r="0.9" fill="#ffffff" opacity="0.85" />
+              <circle cx="66" cy="68" r="5.4" fill="#241811" />
+              <circle cx="64.2" cy="66" r="1.9" fill="#ffffff" />
+              <circle cx="67.8" cy="70" r="0.9" fill="#ffffff" opacity="0.85" />
+
+              <path d="M 34.5 60.5 Q 40 58 46.5 61.5" fill="none" stroke="#5c3d29" stroke-width="1.6" stroke-linecap="round" />
+              <path d="M 73.5 60.5 Q 68 58 61.5 61.5" fill="none" stroke="#5c3d29" stroke-width="1.6" stroke-linecap="round" />
+
+              <path class="tear-drop-anim" d="M 73.5 71 C 73.5 71, 77 75.5, 77 78 C 77 80, 75.4 81.4, 73.5 81.4 C 71.6 81.4, 70 80, 70 78 C 70 75.5, 73.5 71, 73.5 71 Z" fill="#89bfe3" opacity="0.92" />
+              <circle cx="72.6" cy="77.2" r="0.9" fill="#ffffff" opacity="0.8" />
+
+              <ellipse cx="34" cy="75.5" rx="5.2" ry="2.8" fill="#e38d8d" opacity="0.45" />
+              <ellipse cx="74" cy="75.5" rx="5.2" ry="2.8" fill="#e38d8d" opacity="0.32" />
+
+              <ellipse cx="54" cy="74.5" rx="4" ry="2.9" fill="#2b1d14" />
+              <ellipse cx="52.8" cy="73.5" rx="1.2" ry="0.7" fill="#ffffff" opacity="0.6" />
+              <path d="M 49 82 Q 54 78.2 59 82" fill="none" stroke="#2f2017" stroke-width="1.65" stroke-linecap="round" />
+
+              <g>
+                <path d="M 60 95 Q 72 88 80 79" fill="none" stroke="#6d8a55" stroke-width="1.6" stroke-linecap="round" />
+                <path d="M 69 90 Q 74 91 74 86" fill="#7c9c62" />
+                <g transform="translate(81, 78)">
+                  <circle cx="0" cy="-4.2" r="2.6" fill="#fffaf0" stroke="#d8c8b0" stroke-width="0.6" />
+                  <circle cx="4" cy="-1" r="2.6" fill="#fffaf0" stroke="#d8c8b0" stroke-width="0.6" />
+                  <circle cx="2.5" cy="3.6" r="2.6" fill="#fffaf0" stroke="#d8c8b0" stroke-width="0.6" />
+                  <circle cx="-2.5" cy="3.6" r="2.6" fill="#fffaf0" stroke="#d8c8b0" stroke-width="0.6" />
+                  <circle cx="-4" cy="-1" r="2.6" fill="#fffaf0" stroke="#d8c8b0" stroke-width="0.6" />
+                  <circle cx="0" cy="0" r="2.4" fill="#e6b24c" />
+                </g>
+                <ellipse cx="47.5" cy="94" rx="6.2" ry="4.4" transform="rotate(14 47.5 94)" fill="#e2be98" stroke="#99734f" stroke-width="1.1" />
+                <ellipse cx="60.5" cy="94" rx="6.2" ry="4.4" transform="rotate(-14 60.5 94)" fill="#e2be98" stroke="#99734f" stroke-width="1.1" />
+                <ellipse cx="40" cy="105" rx="6.2" ry="3.8" fill="#d9b28a" stroke="#99734f" stroke-width="1" />
+                <ellipse cx="68" cy="105" rx="6.2" ry="3.8" fill="#d9b28a" stroke="#99734f" stroke-width="1" />
+              </g>
+            `}
+          </g>
+
+          ${isApproved ? `
+            <!-- SARILAN DİŞİ TİLKİ -->
+            <g transform="translate(150, 22)">
+              <g class="${foxAnimClass}">
+                <path d="M 62 121
+                         C 106 128, 128 96, 114 68
+                         C 104 49, 86 58, 82 78
+                         C 78 96, 68 108, 56 114 Z"
+                      fill="url(#foxTail_${uid})" stroke="#7d2c0d" stroke-width="1.35" stroke-linejoin="round" />
+                <path d="M 114 68
+                         C 105 53, 92 56, 87 69
+                         C 95 69, 98 76, 105 74
+                         C 108 79, 113 80, 116 83
+                         C 120 77, 118 72, 114 68 Z"
+                      fill="url(#foxCream_${uid})" />
+                <path d="M 74 114 C 94 112, 106 96, 105 80" fill="none" stroke="#f5a76c" stroke-width="1.3" stroke-linecap="round" opacity="0.6" />
+
+                <path d="M 24 123
+                         C 22 92, 34 72, 56 72
+                         C 78 72, 88 94, 82 123
+                         C 74 132, 32 132, 24 123 Z"
+                      fill="url(#foxMain_${uid})" stroke="#7d2c0d" stroke-width="1.35" />
+
+                <path d="M 36 122
+                         C 34 100, 42 84, 54 84
+                         C 65 84, 70 100, 66 122
+                         C 58 126, 44 126, 36 122 Z"
+                      fill="url(#foxCream_${uid})" />
+                <path d="M 44 88 L 49 94 L 54 88 L 59 94 L 64 88" fill="none" stroke="#e2ceb2" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
+
+                <ellipse cx="48" cy="126" rx="7.5" ry="4.5" fill="#462214" />
+                <ellipse cx="68" cy="126" rx="7.5" ry="4.5" fill="#462214" />
+
+                <path d="M 32 92
+                         C 16 91, 2 94, -8 100
+                         C -12 103, -8 110, 2 108
+                         C 14 106, 26 102, 35 101"
+                      fill="url(#foxMain_${uid})" stroke="#7d2c0d" stroke-width="1.35" stroke-linecap="round" />
+                <ellipse cx="-7" cy="104" rx="5.2" ry="3.8" transform="rotate(-12 -7 104)" fill="#462214" />
+
+                <g transform="translate(10, 12) rotate(-9 42 40)">
+                  <path d="M 20 26 L 10 0 L 36 17 Z" fill="url(#foxMain_${uid})" stroke="#7d2c0d" stroke-width="1.3" stroke-linejoin="round" />
+                  <path d="M 10 0 L 14 11 L 21 7 Z" fill="#462214" />
+                  <path d="M 21 22 L 16 10 L 31 18 Z" fill="url(#foxCream_${uid})" />
+
+                  <path d="M 52 17 L 74 2 L 66 28 Z" fill="url(#foxMain_${uid})" stroke="#7d2c0d" stroke-width="1.3" stroke-linejoin="round" />
+                  <path d="M 74 2 L 63 9 L 70 13 Z" fill="#462214" />
+                  <path d="M 55 19 L 68 10 L 63 24 Z" fill="url(#foxCream_${uid})" />
+
+                  <path d="M 12 42
+                           C 10 24, 24 14, 42 14
+                           C 60 14, 74 24, 72 42
+                           L 77 46 L 69 51
+                           C 64 62, 53 67, 42 67
+                           C 31 67, 20 62, 15 51
+                           L 7 46 Z"
+                        fill="url(#foxMain_${uid})" stroke="#7d2c0d" stroke-width="1.3" stroke-linejoin="round" />
+
+                  <path d="M 11 46
+                           C 16 59, 28 66, 42 66
+                           C 56 66, 68 59, 73 46
+                           C 62 50, 52 47, 42 52
+                           C 32 47, 22 50, 11 46 Z"
+                        fill="url(#foxCream_${uid})" />
+
+                  <g transform="translate(62, 22)">
+                    <circle cx="0" cy="-3.8" r="2.8" fill="#b82c36" />
+                    <circle cx="3.6" cy="-0.8" r="2.8" fill="#a62029" />
+                    <circle cx="2.2" cy="3.4" r="2.8" fill="#b82c36" />
+                    <circle cx="-2.4" cy="3.4" r="2.8" fill="#a62029" />
+                    <circle cx="-3.6" cy="-0.8" r="2.8" fill="#b82c36" />
+                    <circle cx="0" cy="0" r="2.2" fill="#f3d68b" />
+                  </g>
+
+                  <path d="M 24 41 Q 30 34.5 36 41" fill="none" stroke="#2c170d" stroke-width="2.1" stroke-linecap="round" />
+                  <path d="M 23.5 40 L 20 37.5 M 25.5 38.2 L 23 35.5" stroke="#2c170d" stroke-width="1.25" stroke-linecap="round" />
+                  <path d="M 48 41 Q 54 34.5 60 41" fill="none" stroke="#2c170d" stroke-width="2.1" stroke-linecap="round" />
+                  <path d="M 60.5 40 L 64 37.5 M 58.5 38.2 L 61 35.5" stroke="#2c170d" stroke-width="1.25" stroke-linecap="round" />
+
+                  <ellipse cx="23" cy="48.5" rx="5.2" ry="2.8" fill="#f08989" opacity="0.52" />
+                  <ellipse cx="61" cy="48.5" rx="5.2" ry="2.8" fill="#f08989" opacity="0.52" />
+                  <ellipse cx="42" cy="51.5" rx="3.8" ry="2.7" fill="#2b170e" />
+                  <ellipse cx="40.8" cy="50.6" rx="1.1" ry="0.6" fill="#ffffff" opacity="0.65" />
+                  <path d="M 36.5 56.5 Q 42 61.5 47.5 56.5" fill="none" stroke="#2c170d" stroke-width="1.65" stroke-linecap="round" />
+                </g>
+              </g>
+            </g>
+
+            <g aria-hidden="true">
+              <path class="heart-float-1" d="M 164 36 C 164 31, 157 31, 157 36 C 157 41, 164 45, 164 47 C 164 45, 171 41, 171 36 C 171 31, 164 31, 164 36 Z" fill="#a62029" />
+              <path class="heart-float-2" d="M 184 26 C 184 22.5, 178.5 22.5, 178.5 26 C 178.5 29.5, 184 33, 184 34.5 C 184 33, 189.5 29.5, 189.5 26 C 189.5 22.5, 184 22.5, 184 26 Z" fill="#caa869" />
+              <path class="heart-float-3" d="M 145 30 C 145 27, 140.5 27, 140.5 30 C 140.5 33, 145 36, 145 37.5 C 145 36, 149.5 33, 149.5 30 C 149.5 27, 145 27, 145 30 Z" fill="#c7464e" />
+            </g>
+          ` : ""}
+
+          ${isRejected ? `
+            <!-- ARKASI DÖNÜK KÜSKÜN DİŞİ TİLKİ -->
+            <g transform="translate(166, 22)">
+              <g class="${foxAnimClass}">
+                <g class="tail-twitch-anim">
+                  <path d="M 58 122
+                           C 100 130, 126 100, 114 70
+                           C 105 51, 88 58, 82 78
+                           C 76 96, 66 110, 52 115 Z"
+                        fill="url(#foxTail_${uid})" stroke="#7d2c0d" stroke-width="1.35" stroke-linejoin="round" />
+                  <path d="M 114 70
+                           C 106 54, 93 57, 88 70
+                           C 95 70, 99 77, 105 75
+                           C 108 80, 113 81, 116 84
+                           C 120 78, 118 73, 114 70 Z"
+                        fill="url(#foxCream_${uid})" />
+                  <path d="M 72 115 C 92 113, 105 97, 105 81" fill="none" stroke="#f5a76c" stroke-width="1.3" stroke-linecap="round" opacity="0.55" />
+                </g>
+
+                <path d="M 24 124
+                         C 20 96, 30 70, 54 70
+                         C 78 70, 88 96, 84 124
+                         C 74 132, 34 132, 24 124 Z"
+                      fill="url(#foxBack_${uid})" stroke="#7d2c0d" stroke-width="1.35" />
+
+                <path d="M 38 82 Q 54 90 70 82" fill="none" stroke="#f49f60" stroke-width="1.3" stroke-linecap="round" opacity="0.5" />
+                <path d="M 46 98 L 54 103 L 62 98" fill="none" stroke="#993810" stroke-width="1.1" stroke-linecap="round" opacity="0.45" />
+
+                <ellipse cx="36" cy="126" rx="7" ry="4" fill="#462214" />
+                <ellipse cx="72" cy="126" rx="7" ry="4" fill="#462214" />
+
+                <g transform="translate(12, 12) rotate(6 42 40)">
+                  <path d="M 20 28 L 10 1 L 37 18 Z" fill="#462214" stroke="#2c150c" stroke-width="1.2" stroke-linejoin="round" />
+                  <path d="M 21 26 L 15 11 L 34 20 Z" fill="url(#foxBack_${uid})" opacity="0.85" />
+                  <path d="M 50 18 L 75 2 L 66 29 Z" fill="#462214" stroke="#2c150c" stroke-width="1.2" stroke-linejoin="round" />
+                  <path d="M 52 20 L 68 11 L 63 26 Z" fill="url(#foxBack_${uid})" opacity="0.85" />
+
+                  <path d="M 13 43
+                           C 11 24, 24 14, 42 14
+                           C 60 14, 73 24, 71 43
+                           L 77 47 L 68 53
+                           C 63 62, 53 67, 42 67
+                           C 31 67, 21 62, 16 53
+                           L 7 47 Z"
+                        fill="url(#foxBack_${uid})" stroke="#7d2c0d" stroke-width="1.3" stroke-linejoin="round" />
+
+                  <path d="M 70 48 L 76 47 L 69 52 Z" fill="url(#foxCream_${uid})" />
+                  <path d="M 14 48 L 8 47 L 15 52 Z" fill="url(#foxCream_${uid})" />
+                  <path d="M 32 34 Q 42 29 52 34" fill="none" stroke="#f49f60" stroke-width="1.25" stroke-linecap="round" opacity="0.55" />
+                  <path d="M 36 52 Q 42 56 48 52" fill="none" stroke="#9e3b12" stroke-width="1.1" stroke-linecap="round" opacity="0.45" />
+
+                  <g transform="translate(61, 23)">
+                    <circle cx="0" cy="-3.8" r="2.8" fill="#b82c36" />
+                    <circle cx="3.6" cy="-0.8" r="2.8" fill="#a62029" />
+                    <circle cx="2.2" cy="3.4" r="2.8" fill="#b82c36" />
+                    <circle cx="-2.4" cy="3.4" r="2.8" fill="#a62029" />
+                    <circle cx="-3.6" cy="-0.8" r="2.8" fill="#b82c36" />
+                    <circle cx="0" cy="0" r="2.2" fill="#f3d68b" />
+                  </g>
+                </g>
+
+                <g class="huff-anim" aria-hidden="true">
+                  <path d="M 88 18 L 96 12 M 91 25 L 101 24 M 86 12 L 90 4" stroke="#8f1d24" stroke-width="1.8" stroke-linecap="round" />
+                  <circle cx="105" cy="16" r="1.6" fill="#caa869" />
+                </g>
+              </g>
+            </g>
+          ` : ""}
+        </svg>
+        ${compact ? "" : `<p class="mt-1.5 text-center font-serif-editorial text-[12px] italic text-[#6e6459]">${caption}</p>`}
+      `;
+    }
+
+    // =========================================================================
+    // 6. GALERİ DUVARINI ÇİZ
+    // =========================================================================
+    function galeriyiCiz() {
+      const grid = document.getElementById("galleryGrid");
+      const emptyState = document.getElementById("emptyFilterState");
+      const emptyTitle = document.getElementById("emptyFilterTitle");
+      const emptySub = document.getElementById("emptyFilterSub");
+      grid.innerHTML = "";
+
+      let toplamKelime = 0;
+      let onayBekleyenSayisi = 0;
+      let reddedilenSayisi = 0;
+
+      tumEserler.forEach((e) => {
+        const st = getEserStatus(e);
+        toplamKelime += kelimeSay(e.metin);
+        if (st === "pending") onayBekleyenSayisi++;
+        if (st === "rejected") reddedilenSayisi++;
+      });
+
+      document.getElementById("statTotalWorks").textContent = tumEserler.length;
+      document.getElementById("statPendingWorks").textContent = onayBekleyenSayisi;
+      document.getElementById("statTotalWords").textContent = toplamKelime;
+
+      const badge = document.getElementById("filterPendingBadge");
+      badge.textContent = onayBekleyenSayisi;
+      badge.classList.toggle("hidden", onayBekleyenSayisi === 0);
+
+      const rejBadge = document.getElementById("filterRejectedBadge");
+      rejBadge.textContent = reddedilenSayisi;
+      rejBadge.classList.toggle("hidden", reddedilenSayisi === 0);
+
+      const gorunenler = tumEserler
+        .map((eser, globalIndex) => ({ eser, globalIndex }))
+        .filter(({ eser }) => {
+          const st = getEserStatus(eser);
+          if (aktifFiltre === "pending") return st === "pending";
+          if (aktifFiltre === "approved") return st === "approved";
+          if (aktifFiltre === "rejected") return st === "rejected";
+          return true;
+        });
+
+      if (gorunenler.length === 0) {
+        if (tumEserler.length === 0) {
+          emptyTitle.textContent = "Sergi duvarı ilk eserini bekliyor.";
+          emptySub.textContent = "Sağ üstteki '+ Yeni Eser Ekle' butonuna basıp ilk 200 kelimelik eserini duvara asabilirsin.";
+        } else {
+          emptyTitle.textContent = "Bu bölümde henüz eser bulunmuyor.";
+          emptySub.textContent = "Tüm koleksiyonu görmek için filtreyi değiştirebilirsin.";
+        }
+        emptyState.classList.remove("hidden");
+        return;
+      }
+      emptyState.classList.add("hidden");
+
+      gorunenler.forEach(({ eser, globalIndex }) => {
+        const st = getEserStatus(eser);
+        const kSayisi = kelimeSay(eser.metin);
+        const roman = `ESER NO. ${toRoman(globalIndex + 1)}`;
+        const ozet = eser.metin.length > 130 ? eser.metin.slice(0, 130).trim() + "…" : eser.metin;
+
+        const slot = document.createElement("div");
+        slot.className = `artwork-slot ${st === "pending" ? "is-unread" : "is-approved"}`;
+
+        let durumKurdelesi = "";
+        if (st === "pending") {
+          durumKurdelesi = `<div class="unread-ribbon"><span class="pulse-dot"></span>ONAY BEKLİYOR</div>`;
+        } else if (st === "rejected") {
+          durumKurdelesi = `<div class="rejected-ribbon">✕ REDDEDİLDİ</div>`;
+        }
+
+        let kunyeDurumu = "";
+        if (st === "approved") {
+          kunyeDurumu = `<span class="inline-flex items-center gap-1 rounded border border-[#caa869]/45 bg-[#caa869]/12 px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.16em] text-[#e9d3a0]">
+               <svg viewBox="0 0 24 24" class="h-3 w-3" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 13l4 4L19 7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+               MÜHÜRLENDİ
+             </span>`;
+        } else if (st === "rejected") {
+          kunyeDurumu = `<span class="inline-flex items-center gap-1 rounded border border-[#b84a52]/55 bg-[#4a1218]/40 px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-[0.16em] text-[#f0b3b7]">
+               ✕ REDDEDİLDİ
+             </span>`;
+        } else {
+          kunyeDurumu = `<span class="inline-flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.14em] text-[#e9d3a0]">
+               <span class="pulse-dot"></span>
+               Onay Bekliyor
+             </span>`;
+        }
+
+        const ctaText = st === "approved"
+          ? "Eseri Oku →"
+          : (st === "rejected" ? "Reddedildi · İncele →" : "Oku ve Mühürle →");
+
+        slot.innerHTML = `
+          <div class="spot-fixture" aria-hidden="true">
+            <div class="spot-stem"></div>
+            <div class="spot-head"><div class="spot-bulb-glow"></div></div>
+          </div>
+          <div class="volumetric-beam" aria-hidden="true"></div>
+          <div class="hanging-wires" aria-hidden="true"></div>
+
+          <div class="museum-frame" role="button" tabindex="0" aria-label="${escapeHtml(eser.baslik)} eserini incele">
+            ${durumKurdelesi}
+            <div class="frame-matboard">
+              <div class="artwork-canvas">
+                <div>
+                  <div class="flex items-center justify-between border-b border-[#caa869]/35 pb-2.5">
+                    <span class="text-[10px] font-semibold uppercase tracking-[0.24em] text-[#8f1d24]">${roman}</span>
+                    <span class="text-[10px] tracking-wider text-[#7a7165]">${escapeHtml(eser.tarih)}</span>
+                  </div>
+                  <h3 class="font-serif-display mt-3 text-2xl font-semibold leading-snug text-[#1c1814]">
+                    ${escapeHtml(eser.baslik)}
+                  </h3>
+                  <p class="font-serif-editorial mt-2.5 text-[12.5px] leading-relaxed text-[#4f483f]">
+                    ${escapeHtml(ozet)}
+                  </p>
+                </div>
+
+                <div class="my-2 flex justify-center">
+                  ${karakterIllustrasyonHTML(st, false, true)}
+                </div>
+
+                <div class="mt-2 flex items-center justify-between border-t border-[#caa869]/25 pt-3">
+                  <span class="text-[11px] font-medium text-[#7a7165]">${kSayisi} kelime</span>
+                  <span class="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#8f1d24]">
+                    ${ctaText}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="brass-plaque">
+            <span class="plaque-screw left-2 top-2"></span>
+            <span class="plaque-screw right-2 top-2"></span>
+            <span class="plaque-screw left-2 bottom-2"></span>
+            <span class="plaque-screw right-2 bottom-2"></span>
+            <div class="px-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-[10px] uppercase tracking-[0.22em] text-[#caa869]">${roman}</span>
+                ${kunyeDurumu}
+              </div>
+              <h4 class="font-serif-display mt-1 text-lg font-semibold leading-snug text-[#f0dfb9]">
+                ${escapeHtml(eser.baslik)}
+              </h4>
+              <p class="mt-1 text-[11px] text-[#9b9386]">${escapeHtml(eser.tarih)}</p>
+            </div>
+          </div>
+        `;
+
+        const frameEl = slot.querySelector(".museum-frame");
+        frameEl.addEventListener("click", () => eseriAc(eser.id));
+        frameEl.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            eseriAc(eser.id);
+          }
+        });
+
+        grid.appendChild(slot);
+      });
+    }
+
+    // =========================================================================
+    // 7. OKUMA FOLYOSU & FİZİKSEL DAMGA SEKANSI
+    // =========================================================================
+    function eseriAc(eserId, keepScroll = false) {
+      const idx = tumEserler.findIndex((e) => e.id === eserId);
+      if (idx === -1) return;
+
+      aktifEserId = eserId;
+      const eser = tumEserler[idx];
+      const st = getEserStatus(eser);
+
+      document.getElementById("modalRomanNum").textContent = `ESER NO. ${toRoman(idx + 1)}`;
+      document.getElementById("modalTitle").textContent = eser.baslik;
+      document.getElementById("modalDate").textContent = eser.tarih;
+      document.getElementById("modalWarning").textContent = eser.uyari;
+      document.getElementById("modalDamage").textContent = eser.sonuc;
+      document.getElementById("modalBody").textContent = eser.metin;
+      document.getElementById("modalWordCount").textContent = `Kelime Sayısı: ${kelimeSay(eser.metin)} · Resmi Özür Beyanı`;
+
+      document.getElementById("modalCharacterVignette").innerHTML = karakterIllustrasyonHTML(st, false, false);
+
+      document.getElementById("prevArtworkBtn").disabled = idx === 0;
+      document.getElementById("nextArtworkBtn").disabled = idx === tumEserler.length - 1;
+
+      const stampEl = document.getElementById("modalStamp");
+      const rejectStampEl = document.getElementById("modalRejectStamp");
+      const stampTool = document.getElementById("physicalStampTool");
+      const folio = document.getElementById("archivalFolio");
+      const actionBox = document.getElementById("curatorActionBox");
+      const approvedBox = document.getElementById("curatorApprovedBox");
+      const decisionTitle = document.getElementById("curatorDecisionTitle");
+      const approvedTimestamp = document.getElementById("approvedTimestamp");
+      const approvedNoteQuote = document.getElementById("approvedNoteQuote");
+
+      stampTool.classList.remove("stamp-tool-active");
+      folio.classList.remove("folio-impact");
+      stampEl.classList.remove("stamp-ink-reveal", "stamp-resting");
+      rejectStampEl.classList.remove("stamp-ink-reveal", "stamp-resting");
+
+      if (st === "approved" || st === "rejected") {
+        if (st === "approved") {
+          stampEl.classList.remove("hidden");
+          stampEl.classList.add("stamp-resting");
+          rejectStampEl.classList.add("hidden");
+          document.getElementById("stampDateText").textContent = eser.approvedDate || "ONAYLANDI";
+          decisionTitle.textContent = "Küratör Tarafından Mühürlendi";
+          decisionTitle.className = "text-[10.5px] font-semibold uppercase tracking-[0.22em] text-[#8f1d24]";
+          approvedTimestamp.textContent = eser.approvedDate ? `Onay Tarihi: ${eser.approvedDate}` : "";
+        } else {
+          rejectStampEl.classList.remove("hidden");
+          rejectStampEl.classList.add("stamp-resting");
+          stampEl.classList.add("hidden");
+          document.getElementById("rejectStampDateText").textContent = eser.approvedDate ? `RED · ${eser.approvedDate}` : "YETERSİZ ÖZÜR";
+          decisionTitle.textContent = "Küratör Tarafından Reddedildi";
+          decisionTitle.className = "text-[10.5px] font-semibold uppercase tracking-[0.22em] text-[#4a1218]";
+          approvedTimestamp.textContent = eser.approvedDate ? `Red Tarihi: ${eser.approvedDate}` : "";
+        }
+
+        actionBox.classList.add("hidden");
+        approvedBox.classList.remove("hidden");
+
+        if (eser.curatorNote && eser.curatorNote.trim()) {
+          approvedNoteQuote.textContent = `“${eser.curatorNote.trim()}”`;
+          approvedNoteQuote.classList.remove("hidden");
+        } else {
+          approvedNoteQuote.classList.add("hidden");
+        }
+      } else {
+        stampEl.classList.add("hidden");
+        rejectStampEl.classList.add("hidden");
+        actionBox.classList.remove("hidden");
+        approvedBox.classList.add("hidden");
+        if (!keepScroll) document.getElementById("curatorNoteInput").value = "";
+      }
+
+      const modal = document.getElementById("readingModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+      document.body.style.overflow = "hidden";
+      if (!keepScroll) folio.scrollTop = 0;
+    }
+
+    function okumaModaliniKapat() {
+      const modal = document.getElementById("readingModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      document.body.style.overflow = "";
+    }
+
+    function muhurIslemiBaslat(karar) {
+      if (!aktifEserId || damgaAnimasyonAktif) return;
+      const idx = tumEserler.findIndex((e) => e.id === aktifEserId);
+      if (idx === -1) return;
+
+      const isReject = karar === "rejected";
+      damgaAnimasyonAktif = true;
+      const folio = document.getElementById("archivalFolio");
+      const stampTool = document.getElementById("physicalStampTool");
+      const stampEl = document.getElementById("modalStamp");
+      const rejectStampEl = document.getElementById("modalRejectStamp");
+      const note = document.getElementById("curatorNoteInput").value.trim();
+      const tarih = bugununTarihi();
+
+      folio.scrollTo({ top: 0, behavior: "smooth" });
+
+      stampTool.classList.remove("stamp-tool-active");
+      void stampTool.offsetWidth;
+      stampTool.classList.add("stamp-tool-active");
+
+      setTimeout(() => {
+        damgaSesiCal(isReject);
+        folio.classList.remove("folio-impact");
+        void folio.offsetWidth;
+        folio.classList.add("folio-impact");
+
+        murekkepSicrat(isReject ? "#4a1218" : "#8f1d24");
+
+        if (isReject) {
+          stampEl.classList.add("hidden");
+          document.getElementById("rejectStampDateText").textContent = `RED · ${tarih}`;
+          rejectStampEl.classList.remove("hidden", "stamp-resting");
+          rejectStampEl.classList.add("stamp-ink-reveal");
+        } else {
+          rejectStampEl.classList.add("hidden");
+          document.getElementById("stampDateText").textContent = tarih;
+          stampEl.classList.remove("hidden", "stamp-resting");
+          stampEl.classList.add("stamp-ink-reveal");
+        }
+
+        document.getElementById("modalCharacterVignette").innerHTML = karakterIllustrasyonHTML(karar, true, false);
+      }, 420);
+
+      setTimeout(async () => {
+        const guncelVeri = {
+          status: karar,
+          approved: !isReject,
+          approvedDate: tarih,
+          curatorNote: note
+        };
+
+        tumEserler[idx] = { ...tumEserler[idx], ...guncelVeri };
+        await onayDurumunuKaydet(aktifEserId, guncelVeri);
+
+        document.getElementById("curatorActionBox").classList.add("hidden");
+        const approvedBox = document.getElementById("curatorApprovedBox");
+        approvedBox.classList.remove("hidden");
+        const decisionTitle = document.getElementById("curatorDecisionTitle");
+        decisionTitle.textContent = isReject ? "Küratör Tarafından Reddedildi" : "Küratör Tarafından Mühürlendi";
+        decisionTitle.className = isReject
+          ? "text-[10.5px] font-semibold uppercase tracking-[0.22em] text-[#4a1218]"
+          : "text-[10.5px] font-semibold uppercase tracking-[0.22em] text-[#8f1d24]";
+        document.getElementById("approvedTimestamp").textContent = `${isReject ? "Red" : "Onay"} Tarihi: ${tarih}`;
+
+        const quoteEl = document.getElementById("approvedNoteQuote");
+        if (note) {
+          quoteEl.textContent = `“${note}”`;
+          quoteEl.classList.remove("hidden");
+        } else {
+          quoteEl.classList.add("hidden");
+        }
+
+        galeriyiCiz();
+        damgaAnimasyonAktif = false;
+      }, 1150);
+    }
+
+    document.getElementById("stampApproveBtn").addEventListener("click", () => muhurIslemiBaslat("approved"));
+    document.getElementById("stampRejectBtn").addEventListener("click", () => muhurIslemiBaslat("rejected"));
+
+    document.getElementById("unapproveTestBtn").addEventListener("click", async () => {
+      if (!aktifEserId || damgaAnimasyonAktif) return;
+      const idx = tumEserler.findIndex((e) => e.id === aktifEserId);
+      if (idx === -1) return;
+
+      const sifirVeri = {
+        status: "pending",
+        approved: false,
+        approvedDate: "",
+        curatorNote: ""
+      };
+
+      tumEserler[idx] = { ...tumEserler[idx], ...sifirVeri };
+      await onayDurumunuKaydet(aktifEserId, sifirVeri);
+
+      galeriyiCiz();
+      eseriAc(aktifEserId);
+    });
+
+    // =========================================================================
+    // 8. ŞİFRE, FİLTRELEME VE MODAL ETKİLEŞİMLERİ
+    // =========================================================================
+    document.querySelectorAll(".filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        aktifFiltre = btn.dataset.filter;
+        document.querySelectorAll(".filter-btn").forEach((b) => {
+          const active = b.dataset.filter === aktifFiltre;
+          b.className = active
+            ? "filter-btn inline-flex items-center gap-2 rounded-full border border-[#caa869] bg-[#caa869]/22 px-4 py-1.5 text-xs font-medium tracking-wider text-[#fbf7ef] transition"
+            : "filter-btn inline-flex items-center gap-2 rounded-full border border-[#caa869]/25 bg-[#0b1310]/65 px-4 py-1.5 text-xs font-medium tracking-wider text-[#b7afa2] transition hover:border-[#caa869]/60 hover:text-[#fbf7ef]";
+        });
+        galeriyiCiz();
+      });
+    });
+
+    const entranceOverlay = document.getElementById("entranceOverlay");
+    const entranceCard = document.getElementById("entranceCard");
+    const galleryApp = document.getElementById("galleryApp");
+    const passwordForm = document.getElementById("passwordForm");
+    const passwordInput = document.getElementById("passwordInput");
+    const passwordError = document.getElementById("passwordError");
+
+    passwordForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const girilen = passwordInput.value.trim().toLowerCase();
+      if (girilen === SERGI_SIFRESI) {
+        passwordError.classList.add("hidden");
+        entranceOverlay.classList.add("unlocked");
+        galleryApp.classList.remove("opacity-0");
+        galleryApp.classList.add("opacity-100");
+      } else {
+        passwordError.classList.remove("hidden");
+        entranceCard.classList.remove("shake");
+        void entranceCard.offsetWidth;
+        entranceCard.classList.add("shake");
+        passwordInput.select();
+      }
+    });
+
+    document.getElementById("lockGalleryBtn").addEventListener("click", () => {
+      passwordInput.value = "";
+      passwordError.classList.add("hidden");
+      entranceOverlay.classList.remove("unlocked");
+      galleryApp.classList.remove("opacity-100");
+      galleryApp.classList.add("opacity-0");
+      setTimeout(() => passwordInput.focus(), 400);
+    });
+
+    document.getElementById("closeReadingBtn").addEventListener("click", okumaModaliniKapat);
+    document.getElementById("readingModal").addEventListener("click", (e) => {
+      if (e.target.id === "readingModal") okumaModaliniKapat();
+    });
+    document.getElementById("prevArtworkBtn").addEventListener("click", () => {
+      const idx = tumEserler.findIndex((e) => e.id === aktifEserId);
+      if (idx > 0) eseriAc(tumEserler[idx - 1].id);
+    });
+    document.getElementById("nextArtworkBtn").addEventListener("click", () => {
+      const idx = tumEserler.findIndex((e) => e.id === aktifEserId);
+      if (idx !== -1 && idx < tumEserler.length - 1) eseriAc(tumEserler[idx + 1].id);
+    });
+
+    // Yeni Eser Ekleme Modalı
+    const addModal = document.getElementById("addModal");
+    const newBody = document.getElementById("newBody");
+    const liveWordCount = document.getElementById("liveWordCount");
+
+    function eklemeModaliniAc() {
+      addModal.classList.remove("hidden");
+      addModal.classList.add("flex");
+      document.body.style.overflow = "hidden";
+    }
+    function eklemeModaliniKapat() {
+      addModal.classList.add("hidden");
+      addModal.classList.remove("flex");
+      document.body.style.overflow = "";
+    }
+
+    document.getElementById("openAddModalBtn").addEventListener("click", eklemeModaliniAc);
+    document.getElementById("closeAddBtn").addEventListener("click", eklemeModaliniKapat);
+    document.getElementById("cancelAddBtn").addEventListener("click", eklemeModaliniKapat);
+    addModal.addEventListener("click", (e) => {
+      if (e.target.id === "addModal") eklemeModaliniKapat();
+    });
+
+    newBody.addEventListener("input", () => {
+      const count = kelimeSay(newBody.value);
+      liveWordCount.textContent = `${count} / 200 kelime`;
+      liveWordCount.className = count >= 200 ? "text-[11px] text-[#7bc47f] font-medium" : "text-[11px] text-[#9b9488]";
+    });
+
+    document.getElementById("addArtworkForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const submitBtn = document.getElementById("submitAddBtn");
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Asılıyor...";
+
+      const yeniEserVerisi = {
+        baslik: document.getElementById("newTitle").value.trim(),
+        tarih: document.getElementById("newDate").value.trim(),
+        uyari: document.getElementById("newWarning").value.trim(),
+        sonuc: document.getElementById("newDamage").value.trim(),
+        metin: newBody.value.trim(),
+        status: "pending",
+        approved: false,
+        approvedDate: "",
+        curatorNote: "",
+        createdAt: Date.now()
+      };
+
+      let eklenenId = null;
+
+      if (firebaseAktif && db) {
+        try {
+          const docRef = await db.collection(FIRESTORE_COLLECTION).add(yeniEserVerisi);
+          eklenenId = docRef.id;
+        } catch (err) {
+          console.error("Firestore eser ekleme hatası:", err);
+          alert("Eser kaydedilirken bir bağlantı hatası oluştu. Firestore kurallarını kontrol et.");
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Duvara As";
+          return;
+        }
+      } else {
+        eklenenId = "eser-" + Date.now();
+        const yerelEser = { id: eklenenId, ...yeniEserVerisi };
+        try {
+          const raw = localStorage.getItem(STORAGE_WORKS_KEY);
+          const kayitli = raw ? JSON.parse(raw) : [];
+          kayitli.push(yerelEser);
+          localStorage.setItem(STORAGE_WORKS_KEY, JSON.stringify(kayitli));
+        } catch (err) {}
+        tumEserler.push(yerelEser);
+        galeriyiCiz();
+      }
+
+      e.target.reset();
+      liveWordCount.textContent = "0 / 200 kelime";
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Duvara As";
+      eklemeModaliniKapat();
+
+      if (eklenenId) {
+        setTimeout(() => eseriAc(eklenenId), 150);
+      }
+    });
+
+    // Klavye kısayolları
+    document.addEventListener("keydown", (e) => {
+      const readingOpen = !document.getElementById("readingModal").classList.contains("hidden");
+      const addOpen = !document.getElementById("addModal").classList.contains("hidden");
+      if (e.key === "Escape") {
+        if (readingOpen) okumaModaliniKapat();
+        if (addOpen) eklemeModaliniKapat();
+      } else if (readingOpen && document.activeElement.tagName !== "INPUT") {
+        const idx = tumEserler.findIndex((item) => item.id === aktifEserId);
+        if (e.key === "ArrowLeft" && idx > 0) eseriAc(tumEserler[idx - 1].id);
+        if (e.key === "ArrowRight" && idx !== -1 && idx < tumEserler.length - 1) eseriAc(tumEserler[idx + 1].id);
+      }
+    });
+
+    // Başlat
+    tozZerrecikleriOlustur();
+    firebaseBaslat();
+    window.addEventListener("load", () => passwordInput.focus());
+  </script>
+</body>
+</html>
